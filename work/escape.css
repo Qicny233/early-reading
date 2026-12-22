@@ -1,0 +1,68 @@
+#night #nightVitals{position:absolute;z-index:2;top:calc(var(--edge) + 57px);left:var(--edge);display:flex;gap:10px;align-items:center;color:#f3d59e;letter-spacing:.1em;font-size:12px;pointer-events:none;text-shadow:0 2px 4px #000}
+#nightVitals i{width:60px;height:3px;background:#f6f2df3b}
+#nightVitals b{display:block;height:100%;background:#cedfcc;transform-origin:left}
+#noiseRead{color:#d5e1df}
+#night #nightPanel{position:absolute;inset:0;display:grid;place-items:center;z-index:6;background:linear-gradient(100deg,#06131a8f,#070f1252);overflow:auto}
+#night #nightPanel[hidden],#night:is(.intro,.won,.caught) #nightVitals,#night:is(.caught,.solving) :is(#nightPad,#nightHint,#nJoy,#helpNight,#reticle,#nightLine){display:none}
+#night #nightPanel section{width:min(330px,90vw);box-sizing:border-box;background:linear-gradient(137deg,#1b2c2ffa,#0c1316fa);border:1px solid #adc6b84a;border-radius:8px;padding:24px 26px;box-shadow:0 12px 78px #01060991;text-align:center}
+#nightPanel section>small{display:block;color:var(--accent);letter-spacing:.16em;font-size:11px}
+#nightPanel section h2{font-weight:500;color:#f2e8d0;font-size:21px;letter-spacing:.085em;margin:12px auto}
+#nightPanel p{color:#b5c7c6;font-size:13px;margin:10px 0 16px}
+#nightPanel section div{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+#nightPanel section.death div{display:flex;justify-content:center}
+#night #nightPanel button{border-radius:5px;min-width:0;font-size:15px;background:#acb8b60e}
+#night #nightPanel button:hover{background:#cfcead28}
+#night #nightPanel button:is([data-value=确认],[data-value=continue]){border-color:#edc58975;color:#f5ddaf}
+#night #nightPanel [data-value=back]{width:100%;margin:10px 0;background:none;font-size:13px}
+#night #nightPanel output{display:block;background:#061012;color:#fcdaa6;font:29px monospace;padding:10px 0;margin-bottom:12px}
+#night #nightMix{z-index:5}
+#night #nightPad{gap:6px}
+#night #nightPad button{padding:0 12px}
+#night #helpNight{bottom:calc(var(--edge) + 58px)}
+@media(pointer:coarse),(max-width:940px){
+ #night #nightPad{display:grid;grid-template-columns:repeat(3,1fr);width:min(240px,56vw);max-width:none}
+ #night #nightPad button{font-size:13px;padding:0 4px;gap:2px;min-width:0}
+ #nightPad svg{display:none}
+ #night #helpNight{bottom:22%;font-size:12px}
+ #night #nightUse{bottom:24%}
+ #night #nightInfo{max-width:75vw}
+ #night #nightVitals{top:calc(var(--edge) + 50px);gap:6px;font-size:11px}
+ #night #nightStatus{font-size:12px}
+ #night #nightHint{font-size:13px}
+}
+@media(pointer:coarse) and (min-width:1050px){
+ #night #nJoy{right:calc(var(--edge) + 262px)}
+}
+@media(max-width:480px){
+ #night #nightInfo{top:calc(var(--edge) + 86px)}
+ #night #nightStatus{top:calc(var(--edge) + 139px)}
+ #night #nightPad button{font-size:12px}
+ #night #nightLine{font-size:14px}
+}
+@media(max-height:560px){
+ #night #nightPanel section{padding:12px 17px;width:min(340px,65vw)}
+ #night #nightPanel section h2{margin:4px auto;font-size:17px}
+ #night #nightPanel p{margin:6px 0}
+ #night #nightPanel output{font-size:18px;padding:4px 0;margin-bottom:6px}
+ #night #nightPanel div{gap:4px}
+ #night #nightPanel section button{min-height:34px}
+ #night #nightPanel [data-value=back]{margin:5px 0}
+ #night #nightUse{bottom:19%;padding:0 12px}
+ #night #nightPad{width:200px}
+ #night #nightLine{bottom:39%;font-size:14px}
+ #night #nightStatus{top:60px}
+ #night #helpNight{display:none}
+}
+#night #nightPanel section.code{width:min(363px,94vw)}
+#night #nightPanel section.code p{line-height:1.9;color:#e4cfad;margin:6px 0 10px}
+#night #nightPanel #alarmText{letter-spacing:.045em}
+#night.solving #nightUse{visibility:hidden}
+@media(max-height:425px){
+#night #nightPanel section.code p{font-size:12px;line-height:1.3;margin:3px 0}
+#night #nightPanel section.code h2{display:none}
+#night #nightPanel section.code{padding:9px 17px;width:min(357px,63vw)}
+}
+
+#night #nightGod{position:absolute;z-index:9;top:max(var(--edge),env(safe-area-inset-top));left:calc(var(--edge) + 147px);min-width:72px;padding:0 10px;font-size:13px}
+#night #nightGod[aria-pressed=true]{color:#d4eee6;border-color:#a9d9c48c;background:#254f43c7}
+#night.intro #nightGod{visibility:hidden}

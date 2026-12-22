@@ -1,0 +1,12 @@
+{
+  "name": "morning-reading-app",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build": "node work/escapeBuild.cjs",
+    "test": "node work/invincibleCheck.cjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.0"
+  }
+}

@@ -1,0 +1,13 @@
+node_modules/
+/outputs/*
+!/outputs/早读评比Pro.html
+/work/*
+!/work/escapeBase.html
+!/work/escapeBuild.cjs
+!/work/escapeWorld.js
+!/work/escapeLogic.js
+!/work/escapeHud.js
+!/work/escape.css
+!/work/hunt.js
+!/work/watchman.js
+!/work/invincibleCheck.cjs

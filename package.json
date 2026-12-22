@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "scripts": {
     "build": "node work/escapeBuild.cjs",
+    "prepare:pages": "node work/preparePages.cjs",
     "test": "node work/invincibleCheck.cjs"
   },
   "devDependencies": {

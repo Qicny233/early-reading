@@ -1,6 +1,7 @@
 node_modules/
 /outputs/*
 !/outputs/早读评比Pro.html
+!/outputs/早读评比V4.html
 /work/*
 !/work/escapeBase.html
 !/work/escapeBuild.cjs
@@ -11,3 +12,4 @@ node_modules/
 !/work/hunt.js
 !/work/watchman.js
 !/work/invincibleCheck.cjs
+!/work/preparePages.cjs

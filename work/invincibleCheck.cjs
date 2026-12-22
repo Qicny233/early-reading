@@ -5,7 +5,7 @@ const fs=require('fs'),assert=require('assert/strict'),{chromium}=require('playw
   for(const mobile of [false,true]){
    const p=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1200,height:744},hasTouch:mobile,isMobile:mobile}),errors=[];
    p.on('pageerror',e=>errors.push(e.message));await p.route(/^https?:/,r=>r.abort());
-   const html=fs.readFileSync('outputs/早读评比Pro.html','utf8');
+   const html=fs.readFileSync(fs.existsSync('outputs/早读评比V4.html')?'outputs/早读评比V4.html':'outputs/早读评比Pro.html','utf8');
    await p.setContent(html.replace('let pending=[],timer=0,card=null;','window.qa=code=>eval(code);let pending=[],timer=0,card=null;'));
    const qa=code=>p.evaluate(c=>qa(c),code),press=async()=>mobile?p.locator('#nightGod').tap():p.locator('#nightGod').click();
    const card=p.locator('.student').filter({hasText:'周佳乐'});

@@ -60,7 +60,8 @@ edit("'　'+game.wire+' 区 / '+game.code","'　'+game.wire+' 区'");
 
 
 const js=s.split('<script>').pop().split('</script>')[0];new Function(js);
-fs.writeFileSync('outputs/早读评比Pro.html',base.slice(0,i)+s);
+const output=fs.existsSync('outputs/早读评比V4.html')?'outputs/早读评比V4.html':'outputs/早读评比Pro.html';
+fs.writeFileSync(output,base.slice(0,i)+s);
 console.log('built',js.length)
 
 

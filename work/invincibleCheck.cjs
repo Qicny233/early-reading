@@ -23,7 +23,7 @@ const fs=require('fs'),assert=require('assert/strict'),{chromium}=require('playw
    await p.screenshot({path:'work/invincible-'+(mobile?'phone':'desktop')+'.jpg'});
    await press();await qa('capture()');assert(await qa('!!fall&&game.lives===2'));
    await press();assert(await qa('game.invincible&&!fall&&game.lives===3'));
-   await qa('game.lives=1;game.invincible=false;syncInvincibility();capture();liftAndDrop(fall.start+3000)');
+   await qa('game.lives=1;game.invincible=false;syncInvincibility();capture();for(let i=0;i<360&&!showPanel;i++)liftAndDrop(fall.start+i*50)');
    assert(await qa('game.lives===0&&showPanel==="death"'));
    await press();assert(await qa('game.invincible&&!fall&&game.lives===1&&showPanel===""'));
    await qa('setPilot(true);setPilot(false);capture()');assert(await qa('game.invincible&&!fall&&game.lives===1'));

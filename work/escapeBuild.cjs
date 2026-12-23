@@ -113,7 +113,8 @@ edit('for(const [x,y,z,n] of particles){',`if(eye[1]>17){
 
 
 
+const upgrade=require('./v5.cjs');upgrade.game({edit,part,read});
 const js=s.split('<script>').pop().split('</script>')[0];new Function(js);
 const output=fs.existsSync('outputs/早读评比V4.html')?'outputs/早读评比V4.html':'outputs/早读评比Pro.html';
-fs.writeFileSync(output,base.slice(0,i)+s);
+fs.writeFileSync(output,upgrade.app(base.slice(0,i))+s);
 console.log('built',js.length)

@@ -1,5 +1,6 @@
 // The guard shares the player's walkable surfaces. The only floor change is the stair landing.
 const patrolStops=[
+ [-4.26,12.5,0],[.23,14.3,0],[9.42,12.37,0],[10.8,18.9,0],[3.98,23.63,0],[9.7,27.08,0],
  [-4,4,0],[-3.67,-5.9,0],[1.61,-6.71,0],[4.93,-3.5,0],[1.7,3.36,0],[4.87,5.87,0],
  [0,-13.76,1],[0,-6,1],[0,4.32,1],[3.51,-9.84,1],[3.4,2.4,1],[-3.24,-1.93,1],[-2.23,4.1,1]
 ];
@@ -172,6 +173,7 @@ function updateCoins(){
  }
 }
 function nextGoal(){
+ if(game.south.step<3)return southGoals[game.south.step];
  if(!game.key)return {p:game.keySpot,f:true,label:keySpawns[previousSpawn].name,action:'钥匙'};
  if(!game.log)return {p:game.logSpot,f:true,label:game.logData.name,action:'值班簿'};
  if(!game.power)return {p:[-4.39,-.6],f:false,label:'西走廊配电箱',action:'断电'};
@@ -189,21 +191,25 @@ function drive(dt){
  if(phase===2||!auto)return;
  if(rest>0){rest-=dt;return}
  const goal=nextGoal(),id=goal.action+upstairs;
+ if(game.south.step===3&&elapsed-game.south.signed<5.64)return;
  if(leg!==id||!trip.length){trip=routeFor(eye,upstairs,goal.p,goal.f);leg=id;stuck=0}
  const next=trip[0];if(!next){leg='';return}
  const dist=distance(eye,next),arrived=trip.length===1&&goal.f===upstairs&&dist<.07;
- const focus=arrived?(!game.key?keyPosition:!game.log?game.logData.position:!game.power?breaker:door):next;
+ const focus=arrived?goal.look||(!game.key?keyPosition:!game.log?game.logData.position:!game.power?breaker:door):next;
  const a=Math.atan2(focus[0]-eye[0],eye[1]-focus[1])-yaw;
  const diff=Math.atan2(Math.sin(a),Math.cos(a));yaw+=diff*(1-Math.exp(-6*dt));
- const tilt=onSteps()?(goal.f?.38:-.44):arrived&&!game.log?-.33:-.07;
+ const tilt=arrived&&goal.look?goal.tilt:onSteps()?(goal.f?.38:-.44):arrived&&!game.log?-.33:-.07;
  pitch+=(tilt-pitch)*(1-Math.exp(-5*dt));
  if(arrived){
   if(Math.abs(diff)>.08)return;
-  if(!game.key)takeKey();
+  if(game.south.step===0)takeSlip();
+  else if(game.south.step===1)tuneRadio(game.south.station);
+  else if(game.south.step===2)answerRoll();
+  else if(!game.key)takeKey();
   else if(!game.log)takeLog();
   else if(!game.power)tripSwitch(game.wire);
   else tryCode(game.code);
-  leg='';rest=1.23;return
+  leg='';rest=goal.look?(goal.action==='调频'?4.88:2.41):1.23;return
  }
  if(dist<.0001){trip.shift();return}
  if(Math.abs(diff)>1.1)return;

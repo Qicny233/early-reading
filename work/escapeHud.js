@@ -9,8 +9,9 @@ function updateHud(t){
  if(phase===2||fall)return;
  const put=(el,text)=>{if(el.textContent!==text)el.textContent=text};
  const target=nextGoal(),clue=game.log?'　'+game.wire+' 区 / '+game.code:'';
- put($('#nightInfo b'),(game.power?'04  /  余下一分钟':game.log&&game.key?'03  /  断电':upstairs||game.log||game.key?'02  /  遗失物':'01  /  缺席者')+clue);
- put(objective,(target.f?'2F  ':'1F  ')+target.label+' · '+target.action);
+ const chapterName=['01  /  明日的名单','02  /  昨日的声音','03  /  空场点名'][game.south.step];
+ put($('#nightInfo b'),chapterName|| (game.power?'06  /  余下一分钟':game.log&&game.key?'05  /  断电':'04  /  遗失物')+clue);
+ put(objective,(target.look?(game.south.step===1?'FM '+game.south.station+'　':''):target.f?'2F  ':'1F  ')+target.label+' · '+target.action);
  const hunt=ai.mode==='chase'?'被发现了 · 绕开视线':ai.mode==='search'?'正在搜查附近':ai.mode==='listen'?'正在调查'+ai.heard:quiet?'潜行 · 避开正面':'留意巡查员的脚步';
  put(status,auto?'Auto · 自动探索':hidden?(game.witness?'他知道你在哪！':game.hide.kind+' · '+(ai.mode==='chase'?'屏住呼吸':hunt)):ai.mode==='chase'?hunt:elapsed<noticeUntil?notice:hunt);
  const [goal,label]=guide(),ang=Math.atan2(goal[0]-eye[0],eye[1]-goal[1])-yaw;

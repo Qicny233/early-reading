@@ -6,6 +6,12 @@ node_modules/
 !/work/escapeBase.html
 !/work/escapeBuild.cjs
 !/work/escapeWorld.js
+!/work/campus.js
+!/work/campusArt.js
+!/work/campus.frag
+!/work/southStory.js
+!/work/southNav.js
+!/work/southQA.cjs
 !/work/escapeLogic.js
 !/work/escapeHud.js
 !/work/escape.css

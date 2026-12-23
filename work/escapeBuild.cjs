@@ -15,10 +15,7 @@ edit('for(const [i,o] of dynamic){','for(const [i,o] of dynamic){if(o.gone)conti
 part('const route=[[-4,2]','function room(){','let phase,guard,alertUntil=0,protectedUntil,hidden,quiet,noticeUntil,notice,elapsed;\nconst landing=[-4,-14];');
 part('function guide(){','const autoBtn=dlg.querySelector','');
 part('function setPilot(enabled){','// Find a walkable route','');
-edit('function autoRoute(goal){\n const start=eye.slice(),cell=.25,upper=upstairs;', 'function routeOn(start,goal,upper){\n const cell=.25;');
-edit('return canWalk(x,z)\n }','return staticWalk(x,z,upper)&&(upper||game.passage||!segment([x,z],[x,z],.2,secretGate.wall))\n }');
-edit('const obstacles=(upper?highWalls:walls).slice();','const obstacles=(upper?highWalls:walls).slice();if(!upper&&!game.passage)obstacles.push(secretGate.wall);');
-edit('const queue=[{p:start,prev:null}],seen=new Set();','if(clear(start,goal))return [goal];\n const queue=[{p:start,prev:null}],seen=new Set();');
+part('function autoRoute(goal){','function drive(dt){',read('southNav.js'));
 part('function drive(dt){','function roadside(t){',read('hunt.js')+'\n'+read('escapeLogic.js'));
 part('function resetRound(){\n for(const p of doorPieces){p.o.x=.735+p.x;p.o.z=door[1]+p.z;p.o.pose=I}\n for(const [j,g] of archiveSets.entries())for(const p of g){p.o.x=p.x+3.4*j;p.o.y=p.y+.55;p.o.z=p.z-11.66;p.o.pose=I}\n\n resetPose();','const keySpawns=', '');
 part('function action() {','let loc;','');
@@ -59,9 +56,64 @@ edit("'　'+game.wire+' 区 / '+game.code","'　'+game.wire+' 区'");
 
 
 
+// Splice the south wing into the same buffers, physics and HUD as the west stair.
+edit('[0,7,12,.2],[0,-15,12,.2]', '[-5.605,7,.79,.2],[1.605,7,8.79,.2],[0,-15,12,.2]');
+edit('const portalStart=objects.length;', read('campus.js')+'\n'+read('campusArt.js')+'\n'+read('southStory.js')+'\nconst portalStart=objects.length;');
+edit('function artwork(c,w,h,title){', "function artwork(c,w,h,title){\n if(title.startsWith('south/')){c.textAlign='center';c.textBaseline='middle';paintCampus(c,w,h,title.slice(6));return}");
+
+edit("phaseTitle.innerHTML='<small>'", "phaseTitle.classList.toggle('southOpening',game.south.step===0);phaseTitle.innerHTML='<small>'");
+edit("chapter('07 : 19   /   西楼','又是这一天'", "chapter('07 : 19   /   南楼','又是这一天'");
+edit('function room(){',"function room(){\n if(southRoom())return southRoom();");
+edit('for(const [i,o] of dynamic){if(o.gone)continue;',`for(const [i,o] of dynamic){if(o.gone)continue;
+  if(i>=campusStart&&i<campusEnd&&(upstairs||eye[1]<-5&&eye[0]>-2))continue;`);
+edit('if(o.y>4.15&&!upstairs','if(o.z<7&&o.y>4.15&&!upstairs');
+edit('uniform float aspect,focus,mode;', 'uniform float aspect,focus,mode,inversion;');
+edit('vec3 v=world-eye;','if(mat>19.5){world.y+=(1.-inversion)*32.;mat-=20.;}vec3 v=world-eye;');
+edit('float pulse,flash,rescue,face,tm,rift,red,quality;', 'float pulse,flash,rescue,face,tm,rift,red,quality,inversion;');
+edit('if(mat>8.5){gl_FragColor','if(mat>8.5&&mat<9.5){gl_FragColor');
+edit('float lane=high?',JSON.stringify(read('campus.frag')).slice(1,-1)+'float lane=high?');
+edit('prize pulse flash rescue','prize pulse inversion flash rescue');
+edit('gl.uniform1f(L.tm,worldTime);','gl.uniform1f(L.tm,worldTime);gl.uniform1f(L.inversion,game.south.invert);');
+edit('function makeAO(c,w,h){', 'function makeAO(c,w,h){c.save();c.scale(1,.5);');
+edit('(P.z+15.)/22.)).r;', '(P.z+15.)/44.)).r;');
+edit('c.restore();\n }\n}\nfunction artwork',`c.restore();
+ }
+ c.restore();c.save();c.translate(0,h/2);c.scale(w/24,h/58);c.translate(6,-7);
+ c.fillStyle='#fff';c.fillRect(-6,7,24,29);
+ for(const [x,z,a,b] of walls){
+  if(z<7)continue;
+  for(let k=1;k<=11;k++){
+   const e=k*.034;c.fillStyle='rgba(0,0,0,'+(.18-.012*k)+')';c.fillRect(x-a/2-e,z-b/2-e,a+2*e,b+2*e)
+  }
+ }
+ c.restore();
+}
+function artwork`);
+edit('wind.frequency.setTargetAtTime(upstairs?', 'if(!southSound(t)){wind.frequency.setTargetAtTime(upstairs?');
+edit('const g=guard;\n if(t>nextSound', '}\n const g=guard;\n if(t>nextSound');
+edit('updateGates(dt);updateCoins();','updateGates(dt);updateCoins();campusMotion(dt);');
+edit('use.disabled=true;eye=[-4,4];yaw=pitch=0;', 'use.disabled=true;eye=[0,15.31];yaw=pitch=0;');
+edit("chapter('07 : 19   /   西楼','消失的一分钟',3200)","chapter('07 : 19   /   南楼','明日缺席',2830)");
+edit("chapter('02   /   二楼'","chapter('04   /   二楼'");
+edit("chapter('03   /   电闸已断开'","chapter('05   /   电闸已断开'");
+edit('<div id="nightLine"', '<div id="nightEcho" aria-live="polite"></div><div id="nightLine"');
+edit('for(const [x,y,z,n] of particles){',`if(eye[1]>17){
+  c.lineWidth=.85;c.strokeStyle='#b7d9eb';c.globalAlpha=.23;c.beginPath();
+  for(const [x,y,z,n] of particles){
+   const depth=1+n*2,xx=w*((x+3-yaw*.114+t*.000011*depth)%1),yy=(h+54)*((y+14+t*.00027*depth+pitch*.45)%1)-36;
+   c.moveTo(xx,yy);c.lineTo(xx+1.6*depth,yy+5.8*depth)
+  }
+  c.stroke();
+  for(const x of [-4.54,16.5])for(const z of [20.04,31.83])halo(x,9.29,z,4.1,'#b1e6f9',.42);
+  if(game.south.invert>.01)halo(7,9.84,36.1,10.3,'#ff6328',.34*game.south.invert);
+  c.globalAlpha=1;return
+ }
+ if(eye[1]>7&&eye[0]>6)halo(9.5,3,7.52,1.38,'#ff451c',.39);
+ for(const [x,y,z,n] of particles){`);
+
+
+
 const js=s.split('<script>').pop().split('</script>')[0];new Function(js);
 const output=fs.existsSync('outputs/早读评比V4.html')?'outputs/早读评比V4.html':'outputs/早读评比Pro.html';
 fs.writeFileSync(output,base.slice(0,i)+s);
 console.log('built',js.length)
-
-

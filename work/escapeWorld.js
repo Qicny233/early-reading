@@ -78,7 +78,9 @@ function segment(a,b,r,rect){
 }
 function gatesHere(f){return gates.filter(d=>d.f===+f)}
 function staticWalk(x,z,f){
- if(x<=-5.77||x>=5.77||z<=-14.76||z>=6.76)return false;
+ if(x<=-5.77||z<=-14.76)return false;
+ if(f||z<7){if(x>=5.77||f&&z>=6.76)return false}
+ else if(z>=34.9||x>=(z<17.23?12.74:17.72))return false;
  if(x<-2&&z<-7.1&&(!f||z>-13.1)&&(x<-5.47||x>-2.53))return false;
  return !(f?highWalls:walls).some(([a,b,w,d])=>Math.abs(x-a)<w/2+.2&&Math.abs(z-b)<d/2+.2)
 }
@@ -119,4 +121,3 @@ function updateGates(dt){
   for(const {o,dz} of d.parts){o.z=d.z+dz+2.19*ease(d.progress,0,1);o.gone=d.progress>=.999}
  }
 }
-

@@ -66,3 +66,23 @@
 #night #nightGod{position:absolute;z-index:9;top:max(var(--edge),env(safe-area-inset-top));left:calc(var(--edge) + 147px);min-width:72px;padding:0 10px;font-size:13px}
 #night #nightGod[aria-pressed=true]{color:#d4eee6;border-color:#a9d9c48c;background:#254f43c7}
 #night.intro #nightGod{visibility:hidden}
+#nightEcho{pointer-events:none;position:absolute;z-index:3;bottom:33%;left:50%;width:max-content;max-width:min(80vw,600px);transform:translateX(-50%);font:500 clamp(14px,1.42vw,19px)/1.68 "Microsoft YaHei",sans-serif;color:#fff1cb;letter-spacing:.08em;text-align:center;padding:6px 18px;background:linear-gradient(90deg,transparent,#061316c9 16% 84%,transparent);opacity:0;text-shadow:0 2px 3px black;transition:opacity .4s}
+#night:is(.caught,.won,.solving) #nightEcho{display:none}
+#night #nightPanel section.tuner{background:linear-gradient(132deg,#382820,#121819);border-color:#d59757a1}
+#night #nightPanel section.tuner>div{border-top:9px solid #f8c47b80;padding:12px 0;background:repeating-linear-gradient(90deg,#ffa85666 0px 1px,transparent 1px 8px) top/100% 6px no-repeat}
+#night #nightPanel .tuner div button{font:18px Georgia,serif;color:#ffdfab;letter-spacing:.07em}
+@media(pointer:coarse),(max-width:760px){#nightEcho{bottom:45%;font-size:13px}}
+
+
+#nightEcho{text-wrap:balance}
+#night #chapter.southOpening{top:13.5%;font-size:clamp(19px,3.5vh,36px)}
+#night #chapter.southOpening small{font-size:11px;margin-bottom:6px}
+@media(max-width:600px){
+ #night #chapter.southOpening{top:24%}
+ #night #nightEcho{width:85vw;max-width:85vw;letter-spacing:.03em}
+ #night #nightInfo,#night #nightStatus{text-shadow:0 1px 4px #000,0 1px 9px #02060b}
+}
+@media(max-height:500px){
+ #night #chapter.southOpening{top:9%;font-size:18px}
+ #night #chapter.southOpening small{display:none}
+}

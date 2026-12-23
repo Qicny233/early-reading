@@ -4744,6 +4744,26 @@ if(proFX.enabled()){proFX.sweep()}else if (!reduceMotion()) {
 #night #nightGod{position:absolute;z-index:9;top:max(var(--edge),env(safe-area-inset-top));left:calc(var(--edge) + 147px);min-width:72px;padding:0 10px;font-size:13px}
 #night #nightGod[aria-pressed=true]{color:#d4eee6;border-color:#a9d9c48c;background:#254f43c7}
 #night.intro #nightGod{visibility:hidden}
+#nightEcho{pointer-events:none;position:absolute;z-index:3;bottom:33%;left:50%;width:max-content;max-width:min(80vw,600px);transform:translateX(-50%);font:500 clamp(14px,1.42vw,19px)/1.68 "Microsoft YaHei",sans-serif;color:#fff1cb;letter-spacing:.08em;text-align:center;padding:6px 18px;background:linear-gradient(90deg,transparent,#061316c9 16% 84%,transparent);opacity:0;text-shadow:0 2px 3px black;transition:opacity .4s}
+#night:is(.caught,.won,.solving) #nightEcho{display:none}
+#night #nightPanel section.tuner{background:linear-gradient(132deg,#382820,#121819);border-color:#d59757a1}
+#night #nightPanel section.tuner>div{border-top:9px solid #f8c47b80;padding:12px 0;background:repeating-linear-gradient(90deg,#ffa85666 0px 1px,transparent 1px 8px) top/100% 6px no-repeat}
+#night #nightPanel .tuner div button{font:18px Georgia,serif;color:#ffdfab;letter-spacing:.07em}
+@media(pointer:coarse),(max-width:760px){#nightEcho{bottom:45%;font-size:13px}}
+
+
+#nightEcho{text-wrap:balance}
+#night #chapter.southOpening{top:13.5%;font-size:clamp(19px,3.5vh,36px)}
+#night #chapter.southOpening small{font-size:11px;margin-bottom:6px}
+@media(max-width:600px){
+ #night #chapter.southOpening{top:24%}
+ #night #nightEcho{width:85vw;max-width:85vw;letter-spacing:.03em}
+ #night #nightInfo,#night #nightStatus{text-shadow:0 1px 4px #000,0 1px 9px #02060b}
+}
+@media(max-height:500px){
+ #night #chapter.southOpening{top:9%;font-size:18px}
+ #night #chapter.southOpening small{display:none}
+}
 
 </style>
 <dialog id="night" aria-label="消失的一分钟">
@@ -4757,7 +4777,7 @@ if(proFX.enabled()){proFX.sweep()}else if (!reduceMotion()) {
 <div id="nightTime">07:19</div><div id="nightInfo"><b></b><small></small></div><div id="nightStatus"></div>
 <div id="chapter"></div><div id="reticle"></div>
 <div id="nightHint"><i id="navArrow"></i><span id="routeText"></span></div>
-<div id="nightLine" aria-live="polite"></div><div id="helpNight"></div>
+<div id="nightEcho" aria-live="polite"></div><div id="nightLine" aria-live="polite"></div><div id="helpNight"></div>
 <div id="nJoy" aria-label="移动摇杆"><i></i></div>
 <div id="nightVitals"><span id="lifeRead"></span><i><b id="breathBar"></b></i><span id="noiseRead"></span></div><div id="nightPanel" hidden></div>
 <div id="nightPad">
@@ -4788,7 +4808,7 @@ mix();
 function mesh(kind,x,y,z,w,h,d,col,solid=false){objects.push({kind,x,y,z,w,h,d,col});if(solid)walls.push([x,z,w,d])}
 const box=(...a)=>mesh(0,...a),oval=(...a)=>mesh(1,...a);
 box(0,-.13,-4,12,.26,22,[.23,.29,.29]);
-for(const [x,z,w,d] of [[-6,-4,.2,22],[6,-4,.2,22],[0,7,12,.2],[0,-15,12,.2],[-2,-1.575,.18,6.85],[-2,5.425,.18,3.15],[-2,-12,.18,6]]){
+for(const [x,z,w,d] of [[-6,-4,.2,22],[6,-4,.2,22],[-5.605,7,.79,.2],[1.605,7,8.79,.2],[0,-15,12,.2],[-2,-1.575,.18,6.85],[-2,5.425,.18,3.15],[-2,-12,.18,6]]){
  box(x,1.9,z,w,3.8,d,[.38,.46,.44],true);box(x,.6,z,w+.03,1.2,d+.03,[.16,.28,.26]);
 }
 for(let z=-4;z<=5;z+=3){box(-5.83,2,z,.12,1.4,1.8,[.19,.33,.41]);box(-5.73,2,z,.1,1.4,.055,[.06,.13,.15]);}
@@ -5072,7 +5092,7 @@ function makeGrain(c,w,h){
  }
  c.putImageData(out,0,0)
 }
-function makeAO(c,w,h){
+function makeAO(c,w,h){c.save();c.scale(1,.5);
  c.fillStyle='#fff';c.fillRect(0,0,w,h);
  for(let f=0;f<=1;f++){
   c.save();c.translate(f*w*.5,0);c.scale(w/24,h/22);c.translate(6,15);
@@ -5092,8 +5112,18 @@ function makeAO(c,w,h){
   }
   c.restore();
  }
+ c.restore();c.save();c.translate(0,h/2);c.scale(w/24,h/58);c.translate(6,-7);
+ c.fillStyle='#fff';c.fillRect(-6,7,24,29);
+ for(const [x,z,a,b] of walls){
+  if(z<7)continue;
+  for(let k=1;k<=11;k++){
+   const e=k*.034;c.fillStyle='rgba(0,0,0,'+(.18-.012*k)+')';c.fillRect(x-a/2-e,z-b/2-e,a+2*e,b+2*e)
+  }
+ }
+ c.restore();
 }
 function artwork(c,w,h,title){
+ if(title.startsWith('south/')){c.textAlign='center';c.textBaseline='middle';paintCampus(c,w,h,title.slice(6));return}
  c.textAlign='center';c.textBaseline='middle';
  c.fillStyle='#101c20';c.fillRect(0,0,w,h);
  if(title==='clock'||title==='abyss'){
@@ -5176,7 +5206,7 @@ function basis(y=0,z=0,x=0){
 function init(){
  gl=canvas.getContext('webgl',{alpha:false,antialias:true,powerPreference:'high-performance'});
  if(!gl)throw Error('浏览器未启用 WebGL');
- const vs="precision highp float;\nattribute vec3 p,n,paint;\nattribute float surface;\nuniform mat3 pose;\nuniform vec3 pos,sz,eye,color;\nuniform vec2 angle;\nuniform float aspect,focus,mode;\nuniform bool fixedMesh;\nvarying vec3 norm,world,local,tint;\nvarying float mat;\nvoid main(){\n local=p;\n if(fixedMesh){world=p;norm=n;tint=paint;mat=surface;}\n else{world=pos+pose*(p*sz);norm=pose*normalize(n/sz);tint=color;mat=mode;}\n vec3 v=world-eye;\n float a=angle.x,b=angle.y,side=v.x*cos(a)+v.z*sin(a),depth=v.x*sin(a)-v.z*cos(a);\n float up=v.y*cos(b)-depth*sin(b);depth=depth*cos(b)+v.y*sin(b);\n gl_Position=vec4(side*focus/aspect,up*focus,depth*1.0015-.074,depth);\n}\n",fs="precision highp float;\nuniform vec3 eye,aim,lantern,prize;\nuniform float pulse,flash,rescue,face,tm,rift,red,quality;\nuniform sampler2D poster,grain,baked;\nvarying vec3 norm,world,local,tint;\nvarying float mat;\nfloat sq(float x){return x*x;}\nfloat glint(vec3 v){return 1./(1.+dot(v,v));}\nfloat frame(float x,float size,float edge){return 1.-smoothstep(size-edge,size+edge,abs(x));}\nvoid main(){\n vec3 N=normalize(norm),P=world,V=eye-P;\n float d=length(V);V/=max(.001,d);\n bool high=P.y>3.96;\n float y=high?P.y-4.:P.y;\n vec2 uv=abs(N.y)>.56?P.xz:abs(N.x)>.55?P.zy:P.xy;\n vec4 dust=texture2D(grain,uv*.37);\n vec3 base=tint;\n float noise=dust.r-.5,stain=dust.g-.5;\n if(face>0.){\n  float u=face<1.5?local.x:(face<2.5?-local.z:local.z);\n  base=texture2D(poster,vec2(.5+u,.5-local.y)).rgb;\n }\n if(mat>8.5){gl_FragColor=vec4(base,1.);return;}\n float floorTile=step(.5,mat)*(1.-step(1.5,mat));\n float wall=step(1.5,mat)*(1.-step(2.5,mat));\n float wood=step(2.5,mat)*(1.-step(3.5,mat));\n float pane=step(3.5,mat)*(1.-step(4.5,mat));\n float fixture=step(4.5,mat)*(1.-step(5.5,mat));\n float skin=step(5.5,mat)*(1.-step(6.5,mat));\n float brass=step(6.5,mat)*(1.-step(7.5,mat));\n float leaf=step(7.5,mat)*(1.-step(8.5,mat));\n float nd=max(dot(N,V),0.);\n float level=clamp(y*.32,0.,1.);\n float ao=1.;\n if(floorTile>.5){\n  vec2 g=abs(fract(uv/.83)-.5);\n  float lines=smoothstep(.48,.5,max(g.x,g.y));\n  base=vec3(.32,.361,.372)*(.82+stain*.95+noise*.35+texture2D(grain,floor(uv/.83)*.072).b*.29-lines*.55);\n  ao=texture2D(baked,vec2((P.x+6.)/24.+(high?.5:0.),(P.z+15.)/22.)).r;\n  ao*=1.-.69*glint(vec3((P.xz-lantern.xz)*3.,(P.y-lantern.y+.5)*3.));\n  vec2 shadowDir=normalize(lantern.xz-eye.xz+vec2(.0001));vec2 castDelta=P.xz-lantern.xz;float ahead=clamp(dot(shadowDir,castDelta),0.,2.9);float shape=length(castDelta-shadowDir*ahead);ao*=1.-.64*flash*(1.-smoothstep(.09,.52+ahead*.14,shape))*(1.-smoothstep(1.1,3.,ahead))*(1.-smoothstep(.12,.54,abs(P.y-lantern.y+.52)))*smoothstep(.55,.93,dot(aim.xz,shadowDir));ao*=1.-.91*glint(vec3((P.xz-vec2(5.,-9.82))*vec2(1.78,2.),P.y*2.));\n }else if(wall>.5){\n  float flake=smoothstep(.14,.24,stain+noise*.1+max(0.,.45-y)*.32);\n  base*=1.+noise*.42+stain*.73-max(0.,.35-dust.g)*.54;\n  base=mix(base,vec3(.22,.19,.15),flake*.68);\n  ao*=.56+.44*smoothstep(0.,.8,min(y,3.85-y));\n }else if(wood>.5){\n  float grainWood=texture2D(grain,uv*vec2(.17,1.8)).g;base*=.83+.075*sin(uv.y*245.+grainWood*7.)+stain*.28+noise*.14+.23*grainWood;\n }else if(skin<.5)base*=.98+noise*.22+stain*.26;\n float side=high?5.7-P.x:P.x+5.7;\n float zone=high?smoothstep(1.1,2.,P.x):1.-smoothstep(-2.42,-1.83,P.x);\n float slant=mod(P.z+1.+side*.54+y*.38+1.5,3.)-1.5;\n float spill=zone*frame(slant,1.01,.12)*(1.-frame(slant,.042,.04))*(1.-frame(side-y*1.52-1.71,.066,.057));\n float dim=mix(.54,1.,smoothstep(0.,.4,flash));\n float cone=dot(-V,aim)+noise*.001;\n float mask=.28*smoothstep(.66,.95,cone)+.55*smoothstep(.899,.959,cone)+.38*smoothstep(.955,.999,cone);\n float beam=flash*mask*(.36+.85*nd)/(1.+d*.139+d*d*.021);\n float lane=high?min(abs(P.x),abs(abs(P.x)-3.7)):min(abs(P.x+4.),min(abs(P.x),abs(P.x-3.4)));\n float rz=mod(P.z+2.5,3.)-1.5;\n vec3 L=vec3(-lane,3.6-y,-rz);\n float pool=(.45+.55*max(dot(N,normalize(L)),0.))*pulse*glint(L*vec3(.81,.43,.71));\n float danger=red*glint(vec3((P.x+3.6)*.51,(y-2.)*.61,(P.z+6.7)*.44));\n vec3 cold=vec3(.38,.69,.84);\n vec3 ambient=vec3(.105,.15,.194)+vec3(.48,.67,.64)*pool;\n ambient+=cold*zone*(.12+.78*spill)*(.5+.5*max(N.y,0.));\n vec3 lampGlow=vec3(1.,.41,.14)*glint((P-lantern)*1.75);\n float warmth=glint(vec3((P.x-1.65)*.72,(P.y-2.7)*.72,(P.z+8.36)*.92));\n ambient+=vec3(1.5,.5,.15)*warmth+lampGlow+vec3(1.6,.18,.08)*danger;\n ambient+=vec3(1.,.66,.18)*glint((P-prize)*3.25);\n vec3 rgb=base*(ambient*dim+vec3(1.,.944,.815)*beam)*ao;\n if(floorTile>.5){\n  float wet=clamp(.44+stain*1.9+noise*.29,.09,.95);\n  vec3 mirror=P+reflect(-V,N)*(3.66/max(.08,V.y));\n  float spec=frame(mod(mirror.z+2.5+.26*stain,3.)-1.5,.19,.32)*frame(mirror.x-(high?0.:-4.),.72,.35);\n  float reflection=zone*frame(mod(P.z+1.+side*.61+stain*.37+1.5,3.)-1.5,.89,.24);\n  rgb+=ao*wet*(.2+.8*pow(1.-nd,2.))*(vec3(.36,.57,.62)*spec*pulse+cold*reflection*.46+vec3(1.,.25,.1)*danger*.7);\n }\n if(pane>.5){\n  vec2 glass=P.zy;\n  vec2 sky=glass+V.zy*1.45;\n  float block=texture2D(grain,vec2(floor(sky.x*1.4)*.041,.1)).b;\n  float skyline=smoothstep(1.0,1.06,mod(sky.y,4.)-block*.68);\n  float lit=step(.79,texture2D(grain,floor(sky*vec2(7.,6.))*.067).b)*frame(fract(sky.x*7.)-.5,.24,.01)*frame(fract(sky.y*6.)-.5,.19,.01);\n  vec2 rain=vec2(glass.x*1.5+glass.y*.15,glass.y*.113+tm*.103);\n  float rainDrop=smoothstep(.77,.95,texture2D(grain,rain).b);\n  rgb=vec3(.07,.141,.196)+skyline*vec3(.20,.32,.40)+lit*(1.-skyline)*vec3(.82,.57,.28)+rainDrop*vec3(.45,.62,.68)+stain*.31+beam*.16;\n }\n if(fixture>.5)rgb=base*(.65+.45*pulse);\n if(brass>.5)rgb=base*(.98+.35*nd+.13*sin(tm*3.));\n if(leaf>.5)rgb+=base*.30;\n float haze=1.-exp(-.042*d);\n vec3 air=mix(vec3(.044,.093,.128),vec3(.24,.049,.023),danger);\n rgb=mix(rgb,air,haze);\n rgb+=zone*vec3(.052,.11,.139)*spill*haze*1.45;\n if(rift>.01){\n  float aura=glint(vec3((P.x-1.65)*.56,(P.y-1.9)*.66,(P.z+12.)*.28));\n  rgb=mix(rgb,rgb*.27+vec3(.97,.18,.032)*aura*(.42+N.y*.19+stain)+vec3(.45,.18,.09)*leaf,rift);\n }\n if(rescue>.01){\n  float rim=pow(1.-nd,2.);\n  float bright=max(.0,dot(N,normalize(vec3(-.7,1.,-.45))));\n  vec3 sunny=base*(.53+.59*bright+.15*nd)+rim*vec3(.44,.205,.074);\n  if(skin>.5){\n   sunny+=pow(max(0.,dot(N,normalize(V+vec3(-.54,.95,-.5)))),36.)*.23;\n   sunny*=.86+.14*smoothstep(.05,1.,P.y);\n  }\n  float pool2=glint((P-vec3(5.,1.,-9.82))*.77);\n  if(floorTile>.5){\n   ao*=1.-.83*glint(vec3((P.xz-vec2(4.68,-10.64))*vec2(6.,4.3),0.));\n   ao*=1.-.86*glint(vec3((P.xz-vec2(4.44,-10.))*vec2(3.8,4.5),0.));\n   ao*=1.-.86*glint(vec3((P.xz-vec2(4.44,-9.44))*vec2(3.8,4.5),0.));\n  }\n  rgb=mix(rgb,mix((rgb*.56+vec3(.53,.234,.09)*pool2)*ao,sunny,skin),rescue);\n }\n float grainFilm=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00583))))-.5;\n gl_FragColor=vec4(rgb+.021*grainFilm,1.);\n}\n";
+ const vs="precision highp float;\nattribute vec3 p,n,paint;\nattribute float surface;\nuniform mat3 pose;\nuniform vec3 pos,sz,eye,color;\nuniform vec2 angle;\nuniform float aspect,focus,mode,inversion;\nuniform bool fixedMesh;\nvarying vec3 norm,world,local,tint;\nvarying float mat;\nvoid main(){\n local=p;\n if(fixedMesh){world=p;norm=n;tint=paint;mat=surface;}\n else{world=pos+pose*(p*sz);norm=pose*normalize(n/sz);tint=color;mat=mode;}\n if(mat>19.5){world.y+=(1.-inversion)*32.;mat-=20.;}vec3 v=world-eye;\n float a=angle.x,b=angle.y,side=v.x*cos(a)+v.z*sin(a),depth=v.x*sin(a)-v.z*cos(a);\n float up=v.y*cos(b)-depth*sin(b);depth=depth*cos(b)+v.y*sin(b);\n gl_Position=vec4(side*focus/aspect,up*focus,depth*1.0015-.074,depth);\n}\n",fs="precision highp float;\nuniform vec3 eye,aim,lantern,prize;\nuniform float pulse,flash,rescue,face,tm,rift,red,quality,inversion;\nuniform sampler2D poster,grain,baked;\nvarying vec3 norm,world,local,tint;\nvarying float mat;\nfloat sq(float x){return x*x;}\nfloat glint(vec3 v){return 1./(1.+dot(v,v));}\nfloat frame(float x,float size,float edge){return 1.-smoothstep(size-edge,size+edge,abs(x));}\nvoid main(){\n vec3 N=normalize(norm),P=world,V=eye-P;\n float d=length(V);V/=max(.001,d);\n bool high=P.y>3.96;\n float y=high?P.y-4.:P.y;\n vec2 uv=abs(N.y)>.56?P.xz:abs(N.x)>.55?P.zy:P.xy;\n vec4 dust=texture2D(grain,uv*.37);\n vec3 base=tint;\n float noise=dust.r-.5,stain=dust.g-.5;\n if(face>0.){\n  float u=face<1.5?local.x:(face<2.5?-local.z:local.z);\n  base=texture2D(poster,vec2(.5+u,.5-local.y)).rgb;\n }\n if(mat>8.5&&mat<9.5){gl_FragColor=vec4(base,1.);return;}\n float floorTile=step(.5,mat)*(1.-step(1.5,mat));\n float wall=step(1.5,mat)*(1.-step(2.5,mat));\n float wood=step(2.5,mat)*(1.-step(3.5,mat));\n float pane=step(3.5,mat)*(1.-step(4.5,mat));\n float fixture=step(4.5,mat)*(1.-step(5.5,mat));\n float skin=step(5.5,mat)*(1.-step(6.5,mat));\n float brass=step(6.5,mat)*(1.-step(7.5,mat));\n float leaf=step(7.5,mat)*(1.-step(8.5,mat));\n float nd=max(dot(N,V),0.);\n float level=clamp(y*.32,0.,1.);\n float ao=1.;\n if(floorTile>.5){\n  vec2 g=abs(fract(uv/.83)-.5);\n  float lines=smoothstep(.48,.5,max(g.x,g.y));\n  base=vec3(.32,.361,.372)*(.82+stain*.95+noise*.35+texture2D(grain,floor(uv/.83)*.072).b*.29-lines*.55);\n  ao=texture2D(baked,vec2((P.x+6.)/24.+(high?.5:0.),(P.z+15.)/44.)).r;\n  ao*=1.-.69*glint(vec3((P.xz-lantern.xz)*3.,(P.y-lantern.y+.5)*3.));\n  vec2 shadowDir=normalize(lantern.xz-eye.xz+vec2(.0001));vec2 castDelta=P.xz-lantern.xz;float ahead=clamp(dot(shadowDir,castDelta),0.,2.9);float shape=length(castDelta-shadowDir*ahead);ao*=1.-.64*flash*(1.-smoothstep(.09,.52+ahead*.14,shape))*(1.-smoothstep(1.1,3.,ahead))*(1.-smoothstep(.12,.54,abs(P.y-lantern.y+.52)))*smoothstep(.55,.93,dot(aim.xz,shadowDir));ao*=1.-.91*glint(vec3((P.xz-vec2(5.,-9.82))*vec2(1.78,2.),P.y*2.));\n }else if(wall>.5){\n  float flake=smoothstep(.14,.24,stain+noise*.1+max(0.,.45-y)*.32);\n  base*=1.+noise*.42+stain*.73-max(0.,.35-dust.g)*.54;\n  base=mix(base,vec3(.22,.19,.15),flake*.68);\n  ao*=.56+.44*smoothstep(0.,.8,min(y,3.85-y));\n }else if(wood>.5){\n  float grainWood=texture2D(grain,uv*vec2(.17,1.8)).g;base*=.83+.075*sin(uv.y*245.+grainWood*7.)+stain*.28+noise*.14+.23*grainWood;\n }else if(skin<.5)base*=.98+noise*.22+stain*.26;\n float side=high?5.7-P.x:P.x+5.7;\n float zone=high?smoothstep(1.1,2.,P.x):1.-smoothstep(-2.42,-1.83,P.x);\n float slant=mod(P.z+1.+side*.54+y*.38+1.5,3.)-1.5;\n float spill=zone*frame(slant,1.01,.12)*(1.-frame(slant,.042,.04))*(1.-frame(side-y*1.52-1.71,.066,.057));\n float dim=mix(.54,1.,smoothstep(0.,.4,flash));\n float cone=dot(-V,aim)+noise*.001;\n float mask=.28*smoothstep(.66,.95,cone)+.55*smoothstep(.899,.959,cone)+.38*smoothstep(.955,.999,cone);\n float beam=flash*mask*(.36+.85*nd)/(1.+d*.139+d*d*.021);\n // Local lighting for the three connected spaces in the south wing.\n if(mat>9.5 && mat<10.5){\n  vec3 ray=-V;\n  float a=clamp(ray.y*1.85,0.,1.);\n  vec3 sky=mix(vec3(.79,.535,.403),vec3(.22,.345,.493),smoothstep(0.,.53,a));\n  sky=mix(sky,vec3(.045,.119,.215),smoothstep(.39,1.,a));\n  vec2 cloud=ray.xz/(.12+max(ray.y,.01))*.092;\n  float cl=texture2D(grain,cloud+vec2(.002*tm,0.)).g*.73+texture2D(grain,cloud*2.29).g*.27;\n  sky+=vec3(.41,.36,.36)*(cl-.52)*smoothstep(.02,.29,a);\n  float sun=length(ray-normalize(vec3(.312,.291,1.)));\n  sky+=vec3(1.,.725,.47)*(.72*(1.-smoothstep(.041,.044,sun))+.47*glint(vec3(sun*8.6)));\n  float row=texture2D(grain,vec2(floor(atan(ray.z,ray.x)*42.)*.015,.78)).g;\n  sky=mix(vec3(.146,.223,.279),sky,smoothstep(.06,.074,ray.y-.068*row));\n  gl_FragColor=vec4(mix(sky,sky*vec3(1.06,.54,.49),inversion*.8),1.);return;\n }\n if(P.z>7.01){\n  float court=smoothstep(16.68,17.26,P.z),studio=smoothstep(5.92,6.19,P.x);\n  vec3 lobbyL=vec3(.10,.21,.239)+vec3(.214,.402,.417)*smoothstep(1.6,5.,P.y);\n  float slats=mod(P.z+.44*P.y-.32*P.x,1.43);\n  float shaft=smoothstep(.07,.18,slats)*(1.-smoothstep(1.04,1.14,slats));\n  lobbyL+=vec3(.192,.275,.273)*shaft*frame(P.x-.54*(4.6-P.y),2.88,.4);\n  lobbyL+=vec3(.997,.708,.366)*glint((P-vec3(0.,2.76,10.99))*vec3(.33,.68,1.3));\n  lobbyL+=vec3(.72,.464,.244)*glint(vec3((abs(P.x)-3.32)*1.13,P.y-3.11,(abs(P.z-12.22)-1.88)*1.16));\n  vec3 radioL=vec3(.126,.084,.086)+vec3(.174,.298,.387)*glint((P-vec3(9.5,2.,7.61))*vec3(.49,.76,.76));\n  radioL+=vec3(1.07,.473,.172)*glint((P-vec3(9.6,2.34,10.14))*vec3(.55,.72,.788));\n  radioL+=vec3(.836,.113,.048)*(.71+.24*sin(tm*3.))*glint((P-vec3(9.5,2.8,7.92))*.9);\n  radioL+=vec3(.174,.396,.501)*glint((P-vec3(8.13,1.48,15.28))*.83);\n  float distPole=length((P.xz-vec2(7.,30.24))*vec2(.5,1.));\n  vec3 sunrise=vec3(.684,.453,.312);\n  vec3 outside=vec3(.251,.372,.504)+vec3(.25,.25,.24)*max(0.,N.y);\n  outside+=sunrise*max(dot(N,normalize(vec3(.31,.31,1.))),0.)*.77;\n  outside+=vec3(.99,.485,.132)/(1.+.318*distPole*distPole);\n  outside=mix(outside,outside*vec3(1.05,.457,.406),inversion*.87);\n  if(floorTile>.5){\n   float check=mod(floor(P.x/.83)+floor(P.z/.83),2.);\n   base*=mix(vec3(.7,.875,.842)+check*.12,vec3(.383,.254,.202),studio);\n   ao=texture2D(baked,vec2((P.x+6.)/24.,.5+(P.z-7.)/58.)).r;\n   ao*=1.-.75*glint(vec3((P.xz-lantern.xz)*3.,0.));\n  }\n  vec3 lighting=mix(mix(lobbyL,radioL,studio),outside,court);\n  float alcove=1.-.51*(1.-smoothstep(0.,.24,P.y))*(1.-abs(N.y));\n  vec3 col=base*(lighting*mix(.64,1.,dim)+vec3(1.,.935,.81)*beam*.86+vec3(1.,.52,.23)*glint((P-lantern)*1.79))*ao*alcove;\n  if(P.y<.065&&N.y>.58){\n   float damp=clamp(.39+1.63*stain+.32*noise,.06,.93);\n   float sheen=pow(1.-nd,2.);\n   float lines=frame(mod(P.z+stain*.41,.8)-.4,.27,.19);\n   vec3 sheenTint=mix(mix(vec3(.32,.618,.63)*shaft,vec3(.93,.36,.14),studio),mix(vec3(.37,.563,.75),sunrise,lines),court);\n   col+=damp*sheen*sheenTint*ao;\n   col+=court*vec3(.67,.348,.155)*frame(P.x-7.+stain*1.52,1.98,1.28)*damp*lines;\n   if(P.z>17.)col*=1.-.6*glint(vec3((P.xz-lantern.xz)*2.6,0.));\n  }\n  if(fixture>.5)col=base*(.78+.27*pulse);\n  if(leaf>.5)col+=base*.34;\n  if(brass>.5)col+=base*.4;\n  vec3 mist=mix(vec3(.104,.193,.206),vec3(.162,.064,.045),studio);\n  mist=mix(mist,mix(vec3(.391,.507,.588),vec3(.62,.263,.177),inversion),court);\n  float fog=1.-exp(-d*mix(.033,.046,court));\n  col=mix(col,mist,fog);\n  if(P.z>17.&&P.y>4.)col+=vec3(.139,.08,.04)*fog;\n  float filmGrain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00583))))-.5;\n  gl_FragColor=vec4(col+.022*filmGrain,1.);return;\n }\nfloat lane=high?min(abs(P.x),abs(abs(P.x)-3.7)):min(abs(P.x+4.),min(abs(P.x),abs(P.x-3.4)));\n float rz=mod(P.z+2.5,3.)-1.5;\n vec3 L=vec3(-lane,3.6-y,-rz);\n float pool=(.45+.55*max(dot(N,normalize(L)),0.))*pulse*glint(L*vec3(.81,.43,.71));\n float danger=red*glint(vec3((P.x+3.6)*.51,(y-2.)*.61,(P.z+6.7)*.44));\n vec3 cold=vec3(.38,.69,.84);\n vec3 ambient=vec3(.105,.15,.194)+vec3(.48,.67,.64)*pool;\n ambient+=cold*zone*(.12+.78*spill)*(.5+.5*max(N.y,0.));\n vec3 lampGlow=vec3(1.,.41,.14)*glint((P-lantern)*1.75);\n float warmth=glint(vec3((P.x-1.65)*.72,(P.y-2.7)*.72,(P.z+8.36)*.92));\n ambient+=vec3(1.5,.5,.15)*warmth+lampGlow+vec3(1.6,.18,.08)*danger;\n ambient+=vec3(1.,.66,.18)*glint((P-prize)*3.25);\n vec3 rgb=base*(ambient*dim+vec3(1.,.944,.815)*beam)*ao;\n if(floorTile>.5){\n  float wet=clamp(.44+stain*1.9+noise*.29,.09,.95);\n  vec3 mirror=P+reflect(-V,N)*(3.66/max(.08,V.y));\n  float spec=frame(mod(mirror.z+2.5+.26*stain,3.)-1.5,.19,.32)*frame(mirror.x-(high?0.:-4.),.72,.35);\n  float reflection=zone*frame(mod(P.z+1.+side*.61+stain*.37+1.5,3.)-1.5,.89,.24);\n  rgb+=ao*wet*(.2+.8*pow(1.-nd,2.))*(vec3(.36,.57,.62)*spec*pulse+cold*reflection*.46+vec3(1.,.25,.1)*danger*.7);\n }\n if(pane>.5){\n  vec2 glass=P.zy;\n  vec2 sky=glass+V.zy*1.45;\n  float block=texture2D(grain,vec2(floor(sky.x*1.4)*.041,.1)).b;\n  float skyline=smoothstep(1.0,1.06,mod(sky.y,4.)-block*.68);\n  float lit=step(.79,texture2D(grain,floor(sky*vec2(7.,6.))*.067).b)*frame(fract(sky.x*7.)-.5,.24,.01)*frame(fract(sky.y*6.)-.5,.19,.01);\n  vec2 rain=vec2(glass.x*1.5+glass.y*.15,glass.y*.113+tm*.103);\n  float rainDrop=smoothstep(.77,.95,texture2D(grain,rain).b);\n  rgb=vec3(.07,.141,.196)+skyline*vec3(.20,.32,.40)+lit*(1.-skyline)*vec3(.82,.57,.28)+rainDrop*vec3(.45,.62,.68)+stain*.31+beam*.16;\n }\n if(fixture>.5)rgb=base*(.65+.45*pulse);\n if(brass>.5)rgb=base*(.98+.35*nd+.13*sin(tm*3.));\n if(leaf>.5)rgb+=base*.30;\n float haze=1.-exp(-.042*d);\n vec3 air=mix(vec3(.044,.093,.128),vec3(.24,.049,.023),danger);\n rgb=mix(rgb,air,haze);\n rgb+=zone*vec3(.052,.11,.139)*spill*haze*1.45;\n if(rift>.01){\n  float aura=glint(vec3((P.x-1.65)*.56,(P.y-1.9)*.66,(P.z+12.)*.28));\n  rgb=mix(rgb,rgb*.27+vec3(.97,.18,.032)*aura*(.42+N.y*.19+stain)+vec3(.45,.18,.09)*leaf,rift);\n }\n if(rescue>.01){\n  float rim=pow(1.-nd,2.);\n  float bright=max(.0,dot(N,normalize(vec3(-.7,1.,-.45))));\n  vec3 sunny=base*(.53+.59*bright+.15*nd)+rim*vec3(.44,.205,.074);\n  if(skin>.5){\n   sunny+=pow(max(0.,dot(N,normalize(V+vec3(-.54,.95,-.5)))),36.)*.23;\n   sunny*=.86+.14*smoothstep(.05,1.,P.y);\n  }\n  float pool2=glint((P-vec3(5.,1.,-9.82))*.77);\n  if(floorTile>.5){\n   ao*=1.-.83*glint(vec3((P.xz-vec2(4.68,-10.64))*vec2(6.,4.3),0.));\n   ao*=1.-.86*glint(vec3((P.xz-vec2(4.44,-10.))*vec2(3.8,4.5),0.));\n   ao*=1.-.86*glint(vec3((P.xz-vec2(4.44,-9.44))*vec2(3.8,4.5),0.));\n  }\n  rgb=mix(rgb,mix((rgb*.56+vec3(.53,.234,.09)*pool2)*ao,sunny,skin),rescue);\n }\n float grainFilm=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00583))))-.5;\n gl_FragColor=vec4(rgb+.021*grainFilm,1.);\n}\n";
  program=gl.createProgram();
  for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
   const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);
@@ -5186,7 +5216,7 @@ function init(){
  gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
  const attr=['p','n','paint','surface'];
  const L=Object.fromEntries(attr.map(k=>[k,gl.getAttribLocation(program,k)]));
- for(const k of 'eye aim lantern prize pulse flash rescue face tm rift red angle aspect focus fixedMesh pose pos sz color mode poster grain baked'.split(' '))L[k]=gl.getUniformLocation(program,k);
+ for(const k of 'eye aim lantern prize pulse inversion flash rescue face tm rift red angle aspect focus fixedMesh pose pos sz color mode poster grain baked'.split(' '))L[k]=gl.getUniformLocation(program,k);
  for(const k of ['p','n'])gl.enableVertexAttribArray(L[k]);
  let verts=[];function vertex(p,n){verts.push(...p,...n)}
   for(let k=0;k<3;k++)for(const s of [-1,1])for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){let p=[0,0,0],n=[0,0,0];p[k]=s*.5;n[k]=s;p[(k+1)%3]=a*.5;p[(k+2)%3]=b*.5;vertex(p,n)}
@@ -5244,7 +5274,7 @@ function renderScene(t,dt){
  gl.uniform1f(L.focus,focal);gl.uniform1f(L.aspect,w/h);
  gl.uniform2f(L.angle,yaw,pitch+drift);
  const camera=cameraPos();gl.uniform3f(L.eye,camera[0],height,camera[1]);
- gl.uniform1f(L.tm,worldTime);
+ gl.uniform1f(L.tm,worldTime);gl.uniform1f(L.inversion,game.south.invert);
  const jitter=.97+.055*Math.sin(t*.011)-.54*(Math.sin(t*.0024)>.936&&Math.cos(t*.032)>.31?1:0);
  gl.uniform1f(L.pulse,jitter*(game.power?.34:phase===1?.76:1));gl.uniform1f(L.red,phase===1?1:0);
  gl.uniform1f(L.rescue,turn);gl.uniform1f(L.rift,rift);
@@ -5265,11 +5295,12 @@ function renderScene(t,dt){
  gl.uniform1i(L.fixedMesh,0);
  const heading=basis(patrolPose[0].yaw);
  for(const [i,o] of dynamic){if(o.gone)continue;
+  if(i>=campusStart&&i<campusEnd&&(upstairs||eye[1]<-5&&eye[0]>-2))continue;
   if(i>=portalStart&&i<portalEnd&&phase!==2||i>=portalEnd&&phase!==2)continue;
   if(i>=guardStart&&i<extraStart&&phase===2)continue;
   if(i>=keyStart&&i<guardStart&&phase!==0)continue;
   if(i>=dollStart&&i<dollStart+dollPieces.length&&phase!==2)continue;
-  if(o.y>4.15&&!upstairs&&!onSteps()&&eye[0]>-2)continue;
+  if(o.z<7&&o.y>4.15&&!upstairs&&!onSteps()&&eye[0]>-2)continue;
   if(upstairs&&eye[0]>-1.6&&o.y+o.h/2<3.67)continue;
   if((o.x-eye[0])*fx+(o.z-eye[1])*fz<-(o.w+o.d+o.h)*.62-.17&&Math.abs(pitch)<.65)continue;
   if(o.sign)gl.bindTexture(gl.TEXTURE_2D,o.tex);
@@ -5594,7 +5625,9 @@ function segment(a,b,r,rect){
 }
 function gatesHere(f){return gates.filter(d=>d.f===+f)}
 function staticWalk(x,z,f){
- if(x<=-5.77||x>=5.77||z<=-14.76||z>=6.76)return false;
+ if(x<=-5.77||z<=-14.76)return false;
+ if(f||z<7){if(x>=5.77||f&&z>=6.76)return false}
+ else if(z>=34.9||x>=(z<17.23?12.74:17.72))return false;
  if(x<-2&&z<-7.1&&(!f||z>-13.1)&&(x<-5.47||x>-2.53))return false;
  return !(f?highWalls:walls).some(([a,b,w,d])=>Math.abs(x-a)<w/2+.2&&Math.abs(z-b)<d/2+.2)
 }
@@ -5636,6 +5669,535 @@ function updateGates(dt){
  }
 }
 
+// 南楼与操场共用原来的地面坐标。z=7 为西廊入口，z=17 为南门。
+const boardSpot=[0,10.55],deckSpot=[9.56,10.43],poleSpot=[7,29.48];
+const frequencies=['71.9','83.1','96.4'],campusStart=objects.length;
+const enamelGreen=[.109,.237,.217],porcelain=[.64,.62,.53],gilt=[.64,.43,.217],carbon=[.063,.083,.098],fogBlue=[.19,.29,.36],litIce=[.77,1.1,1.25],litGold=[1.47,1.1,.59],vermilion=[.67,.09,.052];
+const leaflets=[],spools=[],vu=[],flagBands=[],signals=[];
+const noticeFaces=[];
+function sitePart(x,y,z,w,h,d,c,m=0,r=0){return propBox(x,y,z,w,h,d,c,m,r)}
+function solid(x,y,z,w,h,d,c,m=0){
+ walls.push([x,z,w,d]);return sitePart(x,y,z,w,h,d,c,m)
+}
+function round(x,y,z,w,h,d,c,m=0,rx=0){
+ const o=sitePart(x,y,z,w,h,d,c,m);o.kind=2;if(rx)o.pose=basis(0,0,rx);return o
+}
+function cardArt(x,y,z,w,h,id,side=0,m=8){
+ const o=panelArt(x,y,z,w,h,'south/'+id,side);o.mat=m;return o
+}
+function plaster(x,z,w,d,h=4.85){
+ solid(x,h/2,z,w,h,d,porcelain,2);
+ sitePart(x,.73,z,w+.027,1.46,d+.027,enamelGreen,2);
+ sitePart(x,1.47,z,w+.058,.036,d+.058,gilt,3);
+ sitePart(x,.12,z,w+.036,.24,d+.036,carbon)
+}
+function crossWall(x0,x1,z,h){plaster((x0+x1)/2,z,x1-x0,.19,h)}
+function edgeWall(x,z0,z1,h){plaster(x,(z0+z1)/2,.19,z1-z0,h)}
+function lintel(x,z,w,h=4.85){
+ sitePart(x,(h+2.95)/2,z,w,h-2.95,.24,enamelGreen,2);
+ sitePart(x,2.94,z,w,.08,.37,gilt);
+ for(const s of [-1,1])sitePart(x+s*w*.5,1.49,z,.118,2.98,.37,carbon)
+}
+sitePart(3.5,-.11,12,19,.22,10,[.32,.352,.33],1);
+sitePart(0,4.98,12,12,.26,10,carbon,2);
+sitePart(9.5,3.38,12,7,.18,10,carbon,2);
+edgeWall(-6,7,17);edgeWall(6,7,11.55);edgeWall(6,13.65,17);
+edgeWall(13,7,17,3.5);crossWall(6,13,7,3.5);
+crossWall(-6,-1.53,17);crossWall(1.53,9.71,17);crossWall(11.89,13,17);
+lintel(-4,7,2.42,3.78);lintel(0,17,3.06);lintel(10.8,17,2.18,3.5);
+sitePart(6,3.86,12.6,.23,2,2.1,carbon);
+gate(6,12.6,0,'广播室');
+cardArt(5.84,3.29,12.6,1.98,.58,'radio',3,5);
+cardArt(-4,3.26,7.15,2.04,.57,'stairs',0,5);
+cardArt(4.14,2.15,7.18,2.4,1.08,'map');
+for(const x of [-5.86,5.86])for(const z of [8.56,15.88]){
+ solid(x,2.38,z,.44,4.76,.61,patina,2);
+ for(const h of [.16,1.47,3.88,4.56])sitePart(x,h,z,.56,.079,.77,gilt)
+}
+for(const x of [-3.32,3.32]){
+ for(const z of [10.34,14.1]){
+  solid(x,2.38,z,.58,4.76,.58,enamelGreen,2);
+  for(const h of [.19,1.45,4.42])sitePart(x,h,z,.68,.093,.68,gilt);
+  sitePart(x,3.21,z+.301,.26,1.52,.068,carbon);
+  sitePart(x,3.21,z+.345,.123,1.34,.045,litGold,5);
+ }
+ for(const dz of [0,.53]){
+  sitePart(x*.47,4.34,12.1+dz,.05,.99,.05,steel)
+ }
+ for(const h of [.014,.044])sitePart(x*.83,h,12,.053,.007,9.93,gilt);
+}
+for(let i=0;i<7;i++){
+ const z=7.7+1.43*i;
+ sitePart(0,4.66,z,12,.32,.136,patina);
+ sitePart(0,4.816,z+.68,5.7,.054,1.25,[.25,.448,.5],5);
+ for(const x of [-2.54,-1.27,0,1.27,2.54])sitePart(x,4.74,z+.68,.047,.092,1.42,carbon);
+}
+for(const z of [8.9,12.11,15.3]){
+ sitePart(0,4.08,z,3.77,.137,.46,carbon);
+ for(const x of [-1.65,1.65])sitePart(x,4.47,z,.019,.79,.019,steel);
+ for(const s of [-1,1])sitePart(0,3.998,z+s*.11,3.46,.04,.068,litIce,5)
+}
+// Freestanding brass-framed attendance board and a row of tear-off slips.
+solid(0,1.76,10.45,4.75,2.52,.22,walnut,3);
+for(const x of [-2.21,2.21]){
+ sitePart(x,.49,10.45,.157,.98,.157,carbon);
+ sitePart(x,.065,10.45,.46,.13,1.28,carbon);
+ sitePart(x,1.76,10.589,.052,2.21,.026,gilt)
+}
+for(const y of [.565,2.973])sitePart(0,y,10.59,4.7,.069,.047,gilt);
+sitePart(0,3.153,10.61,4.93,.185,.62,enamelGreen);
+sitePart(0,3.04,10.83,4.37,.044,.07,litGold,5);
+for(let i=0;i<2;i++)noticeFaces.push(cardArt(0,1.762,10.582,4.35,2.31,i?'after':'before'));
+for(let i=0;i<14;i++){
+ const x=-2+i*.306,o=movable(x,.65,10.656,.22,.31,.009,i===7?vermilion:paper,8);
+ leaflets.push({o,x,i});
+ sitePart(x,.79,10.678,.043,.033,.019,gilt)
+}
+for(let i=0;i<2;i++){
+ const z=9.64+i*5.09;
+ solid(-5.34,.413,z,.92,.827,2.74,walnut,3);
+ for(let j=0;j<8;j++)sitePart(-4.866,.48,z-1.13+j*.32,.044,.48,.23,j%3?patina:iron);
+ cardArt(-5.853,2.14,z,2.76,1.23,i?'rules':'map',2)
+}
+for(let i=0;i<29;i++){
+ const x=dice()*10-5,z=7.7+dice()*8.9;
+ sitePart(x,.012+i*.0003,z,.23,.005,.323,i%6?paper:porcelain,8,dice()*3)
+}
+// FM booth. The mixing table is an island, with two paths around it.
+for(let k=0;k<39;k++){
+ const x=6.21+k*.173;
+ sitePart(x,1.69,7.19,.118,3.31,.134,k%4?walnut:oak,3)
+}
+for(const side of [-1,1])for(let j=0;j<11;j++){
+ const z=7.5+j*.888;if(side<0&&Math.abs(z-12.6)<1.47)continue;
+ for(let row=0;row<3;row++){
+  sitePart(9.5+side*3.31,.62+row*1.04,z,.18,.997,.85,(j+row)%2?iron:midnight,2);
+  for(let l=0;l<4;l++)sitePart(9.5+side*3.209,.62+row*1.04,z-.301+l*.19,.044,.944,.089,carbon)
+ }
+}
+sitePart(9.5,1.93,7.34,4.32,1.83,.15,carbon);
+cardArt(9.5,1.93,7.431,4.17,1.7,'booth',0,5);
+sitePart(9.5,3,7.38,1.66,.411,.18,carbon);
+cardArt(9.5,3,7.49,1.54,.324,'live',0,5);
+for(const z of [9.93,14.62]){
+ sitePart(9.5,3.13,z,3.32,.25,.31,carbon);
+ sitePart(9.5,2.993,z,3.12,.039,.15,[1.15,.48,.204],5)
+}
+solid(9.56,.492,9.99,4.32,.984,1.205,walnut,3);
+sitePart(9.56,1.018,9.99,4.54,.104,1.35,oak,3);
+sitePart(9.55,1.099,10.12,2.53,.072,.893,carbon);
+for(let i=0;i<17;i++){
+ const x=8.444+i*.138;
+ sitePart(x,1.145,10.27,.022,.011,.41,iron);
+ sitePart(x,1.17,10.18+.22*dice(),.084,.042,.101,i%5?paper:vermilion);
+ for(let k=0;k<3;k++)sitePart(x,1.164,9.78+k*.092,.068,.061,.052,k===1?gilt:steel);
+ signals.push(movable(x,1.151,10.51,.049,.018,.032,litGold,5))
+}
+for(const x of [7.79,11.32]){
+ sitePart(x,1.511,9.71,.663,.91,.477,carbon);
+ for(const [y,r] of [[1.393,.458],[1.797,.167]]){
+  round(x,y,9.962,r,.047,r,steel,0,1.571);
+  round(x,y,9.996,r*.89,.048,r*.89,soot,0,1.571);
+  round(x,y,10.03,r*.37,.033,r*.37,iron,0,1.571);
+ }
+}
+sitePart(9.58,1.53,9.59,2.66,.991,.232,iron);
+for(const [i,x] of [8.69,9.37].entries()){
+ round(x,1.63,9.728,.65,.053,.65,carbon,0,1.571);
+ round(x,1.63,9.777,.604,.044,.604,porcelain,0,1.571);
+ round(x,1.63,9.812,.119,.074,.119,gilt,0,1.571);
+ for(let j=0;j<3;j++)spools.push({x,i,o:movable(0,0,9.808,.163,.091,.017,carbon),a:j*2.094});
+}
+cardArt(10.225,1.594,9.72,.86,.496,'vu',0,5);
+for(const x of [10.011,10.436])vu.push({x,o:movable(x,1.604,9.741,.009,.139,.01,carbon)});
+for(let j=0;j<10;j++)sitePart(8.51+j*.148,1.224,9.777,.108,.077,.077,j===7?vermilion:steel);
+round(10.996,1.1,10.32,.284,.062,.284,steel);
+round(10.996,1.31,10.32,.035,.455,.035,gilt);
+round(10.996,1.659,10.32,.16,.344,.16,midnight);
+for(let i=0;i<8;i++)round(10.996,1.54+i*.033,10.32,.164,.01,.164,steel);
+for(const x of [6.98,7.92]){
+ solid(x,1.285,15.98,.874,2.57,.92,carbon);
+ for(let i=0;i<11;i++){
+  const y=.178+i*.22;sitePart(x,y,15.49,.794,.198,.044,steel);
+  sitePart(x-.124,y,15.455,.47,.107,.035,midnight);
+  for(let j=0;j<3;j++)sitePart(x+.18+j*.068,y,15.45,.027,.033,.016,i%4?teal:litGold,5)
+ }
+}
+for(const a of [-1,1]){
+ const x=10+a*1.3;
+ solid(x,.496,14.696,.61,.989,.54,iron);
+ sitePart(x,.921,14.696,.68,.159,.64,oak,3);
+ for(let i=0;i<8;i++)sitePart(x,.189+i*.062,14.4,.496,.027,.041,carbon)
+}
+cardArt(10.8,2.89,16.84,1.81,.393,'field',0,5);
+cardArt(6.193,2.456,12.597,1.6,.36,'return',2,5);
+
+// South court, running track and flag apron.
+sitePart(5,-.115,28,53,.221,22,[.17,.277,.224],2);
+sitePart(6,-.03,23.36,43,.071,8.96,[.48,.142,.104],2);
+for(let i=0;i<9;i++)sitePart(6,.011,18.94+1.111*i,43,.009,.053,porcelain);
+for(const x of [-1.5,12.82]){
+ sitePart(x,.017,23.39,.087,.011,8.94,paper);
+ for(let i=0;i<8;i++){
+  const z=19.49+i*1.111;
+  sitePart(x+.231,.021,z,.068,.008,.42,litGold);
+  const n=cardArt(x-.55,.023,z,.724,.626,'lane'+(i+1));n.pose=basis(Math.PI,0,-1.571)
+ }
+}
+for(const z of [17.23,28.45]){
+ sitePart(4.98,.016,z,24,.048,.38,steel);
+ for(let i=0;i<124;i++)sitePart(-5.94+i*.194,.044,z,.094,.016,.32,carbon)
+}
+for(const x of [-4.54,16.5]){
+ for(const z of [20.04,31.83]){
+  solid(x,.347,z,1.474,.693,1.49,steel,2);
+  round(x,4.98,z,.214,9.92,.214,iron);
+  for(let h=0;h<3;h++){
+   sitePart(x,8.91+h*.49,z,2.62,.477,.31,carbon);
+   for(let j=0;j<5;j++)sitePart(x-.97+j*.49,8.91+h*.49,z,.422,.36,.36,litIce,5)
+  }
+ }
+}
+for(const [x,z] of [[1.77,25.53],[13.99,21.2],[-2.96,31.34]]){
+ solid(x,.668,z,2.362,1.337,1.013,enamelGreen,2);
+ sitePart(x,1.375,z,2.43,.134,1.13,iron);
+ for(const s of [-1,1]){
+  sitePart(x+.9*s,.69,z,.062,1.35,1.074,gilt);
+  sitePart(x+.9*s,.123,z,.16,.226,1.29,carbon);
+ }
+ for(let i=0;i<6;i++)sitePart(x,1.155-i*.124,z-.51,1.49,.054,.042,midnight)
+}
+solid(7,.25,30.83,5.9,.501,2.69,[.322,.296,.251],2);
+for(let j=0;j<3;j++){
+ sitePart(7,.081+j*.152,29.29+j*.083,4.06-j*.21,.158,.62,steel,2);
+ sitePart(7,.148+j*.152,28.996+j*.083,4.06-j*.21,.027,.057,litGold,5)
+}
+for(const x of [4.27,9.73]){
+ sitePart(x,.893,30.83,.173,.812,2.62,iron);
+ sitePart(x,1.319,30.83,.209,.064,2.62,litIce,5);
+}
+round(7,.76,30.26,.68,.568,.68,iron);round(7,.99,30.26,.435,.079,.435,gilt);
+round(7,4.84,30.26,.106,7.95,.106,porcelain);
+round(7,8.82,30.26,.196,.204,.196,gilt,7);
+for(const x of [6.85,7.114])sitePart(x,4.667,30.258,.012,7.943,.015,paper);
+sitePart(7,1.36,29.86,.79,.778,.31,walnut,3);
+const checkPlate=cardArt(7,1.368,29.691,.716,.476,'sign');checkPlate.pose=basis(Math.PI);
+for(let j=0;j<24;j++)flagBands.push(movable(7,6.55,30.26,.119,1.638,.042,vermilion,0));
+for(const [x,z] of [[3.69,31.14],[10.36,31.14]]){
+ round(x,2.066,z,.093,4.133,.093,steel);
+ for(let i=0;i<6;i++)round(x,3.89,z+.16-i*.112,.191+i*.108,.12,.191+i*.111,i===5?midnight:iron,0,1.571);
+}
+for(let i=0;i<7;i++){
+ sitePart(5,.224+i*.417,35.55+i*.685,40,.444,.721,steel,2);
+ sitePart(5,.448+i*.417,35.23+i*.685,40,.042,.095,porcelain)
+}
+for(const x of [-6,18]){
+ for(let i=0;i<11;i++){
+  const z=17.25+1.764*i;
+  sitePart(x,1.49,z,.098,2.98,.099,iron);
+  for(let j=0;j<5;j++)sitePart(x,.369+j*.516,z,.042,.033,1.78,steel)
+ }
+}
+for(let i=0;i<14;i++)sitePart(-6+i*1.84,1.508,35.14,.108,3.017,.108,iron);
+for(const y of [.41,1.45,2.87])sitePart(6,y,35.14,24,.074,.079,steel);
+for(const z of [17,35.14])for(let j=0;j<70;j++){
+ const x=-6+.35*j;
+ if(z<18&&x<13)continue;
+ sitePart(x,.744,z,.021,1.488,.022,steel)
+}
+for(const x of [-3.93,4.735,8.278,12.546]){
+ sitePart(x,2.45,17.182,.452,4.9,.56,iron,2);
+ sitePart(x,2.26,17.521,.184,1.143,.16,litIce,5)
+}
+sitePart(3.5,4.991,17,19.12,.224,1.54,patina,2);
+sitePart(3.5,4.664,17.56,19.12,.5,.12,enamelGreen,2);
+sitePart(3.5,4.365,17.656,18.99,.067,.078,litIce,5);
+const lobbyDoor=cardArt(0,3.86,17.172,3.268,.74,'south',0,5);
+lobbyDoor.pose=I;
+for(const [x,w] of [[-4,2.51],[3.01,2.1],[7.125,2.38]]){
+ const pane=cardArt(x,2.29,17.158,w,1.964,'booth',0,5);pane.pose=basis(Math.PI);
+}
+function schoolFront(z,flipped){
+ const s=flipped?-1:1,m=flipped?20:0,b=flipped?17:0;
+ const panel=(x,y,offset,w,h,d,c,mat=0)=>sitePart(x,b+y*s,z+offset,w,h,d,c,m+mat);
+ panel(5,6,1.18,43,12.04,1.012,fogBlue,2);
+ for(let j=0;j<4;j++){
+  const h=1.48+j*3;
+  panel(5,h-1.29,.39,43,.205,1.38,steel,2);
+  panel(5,h-.28,.13,43,.071,.078,iron);
+  panel(5,h+.973,.565,43,.172,.358,carbon);
+  for(let i=0;i<22;i++){
+   const x=-15+i*1.91;
+   panel(x,h,.585,1.517,1.865,.099,flipped?[.99,.484,.21]:dice()<.15?[.66,.515,.315]:[.058,.123,.167],5);
+   panel(x,h,.489,.064,1.923,.162,carbon);
+   panel(x,h+.417,.472,1.57,.061,.17,iron);
+   panel(x-.908,h,.196,.172,2.85,.73,iron,2)
+  }
+ }
+ panel(5,12.146,.53,43,.477,2.48,patina,2)
+}
+schoolFront(40,false);schoolFront(36.32,true);
+for(const [x,y,z,w,h,d] of [[5,10,42,66,64,.32],[-16,10,24,.32,64,48],[29,10,24,.32,64,48],[5,29,22,62,.32,53],[5,20,6.65,55,24,.21],[17.59,7,6.68,23,14,.11]])sitePart(x,y,z,w,h,d,[.17,.35,.48],10);
+// The second school moves down in front of the roofline.
+const strangeClock=cardArt(3.4,8.24,35.48,4.85,4.85,'dial',0,5);
+strangeClock.pose=basis(Math.PI,Math.PI);
+const upsideTitle=cardArt(10.82,6.05,35.61,5.83,1.21,'upside',0,5);
+upsideTitle.pose=basis(Math.PI,Math.PI);
+for(const x of [-1.72,3.4,8.52,13.64]){
+ sitePart(x,8.811,35.91,.31,8.05,.481,iron,22);
+ sitePart(x,4.6,35.95,.684,.249,.63,enamelGreen,22);
+}
+sitePart(3.4,8.6,35.946,5.14,7.763,.59,midnight,22);
+for(const y of [5.06,5.34,11.422,11.73])sitePart(3.4,y,35.6,5.53,.064,.395,gilt,23);
+for(let i=0;i<8;i++){
+ const x=-2.81+i*2.84,depth=33.5+Math.sin(i)*1.58;
+ for(const s of [-1,1])sitePart(x+s*.57,7.724,depth,.032,6.78,.028,carbon,20);
+ sitePart(x,4.35,depth,1.68,.147,.816,oak,23);
+ sitePart(x,4.49,depth,1.42,.185,.604,enamelGreen,22);
+ for(const a of [-1,1])for(const b of [-1,1])sitePart(x+a*.654,4.829,depth+b*.28,.056,.872,.056,steel,20);
+ for(const s of [-1,1])sitePart(x+s*.32,3.833,depth,.021,.948,.021,carbon,20);
+ sitePart(x,3.374,depth,.84,.093,.24,midnight,20);
+ sitePart(x,3.311,depth,.764,.037,.161,litGold,25)
+}
+const looseScorecards=Array.from({length:36},(_,i)=>({o:movable(0,0,0,.212,.306,.009,i%5?paper:vermilion,8),x:1+12*dice(),z:29.31+dice()*6,s:.44+dice()*.64,k:dice()*6}));
+const campusEnd=objects.length;
+
+function paintCampus(c,w,h,id){
+ c.save();c.scale(w/1024,h/512);
+ function fill(x,y,a,b,color){c.fillStyle=color;c.fillRect(x,y,a,b)}
+ function label(word,x,y,size,color,face='Microsoft YaHei',max=962){
+  c.font='bold '+size+'px "'+face+'",sans-serif';c.fillStyle=color;c.fillText(word,x,y,max)
+ }
+ const dark='#102824',tan='#ede3c4',red='#9e3932',dull='#344a40';
+ fill(0,0,1024,512,dark);
+ if(id==='before'||id==='after'){
+  const changed=id==='after';
+  fill(0,0,1024,512,'#243e37');fill(2,2,1020,116,'#203833');
+  fill(24,105,976,3,'#cdac6d');fill(20,18,3,68,'#d9bb76');
+  label('早  读  评  比  公  示  栏',469,59,49,tan,'SimSun');
+  label('07 : 19',922,59,32,'#cfb372','Georgia');
+  for(let i=0;i<3;i++){
+   const x=25+i*328;
+   c.save();c.translate(x+154,296);c.rotate([-.022,.016,-.031][i]);
+   fill(-150,-155,311,328,'#091a18');fill(-155,-159,311,325,i===1?'#ecdfb9':'#c6cec0');
+   label(['晨 读 记 录','缺 席 登 记','广 播 值 班'][i],0,-112,32,i===1?red:dull,'SimSun');
+   for(let j=0;j<6;j++)fill(-131,-81+j*40,262,1,'#50614f80');
+   if(i===1){
+    label('周 佳 乐',0,-26,47,dark,'SimSun');
+    label(changed?'已于明日补签':'请取下方红签',0,45,25,red);
+    label(changed?'07 : 20':'待    核    实',0,102,26,red);
+    c.strokeStyle=red;c.lineWidth=3;c.strokeRect(-103,78,206,48);
+   }else{
+    for(let j=0;j<5;j++){
+     label(changed?'07:19':i===0?'20'+(j+1)+' 室':['晨间点名','操场试音','升旗仪式','设备检查','钥匙归还'][j],-62,-59+40*j,20,dull);
+     label(changed?'缺席':i===0?['到齐','到齐','复核','到齐','到齐'][j]:['07:10','07:19','07:20','07:25','07:30'][j],79,-59+40*j,20,changed||j===2?red:dull);
+    }
+   }
+   for(const k of [-1,1]){c.beginPath();c.fillStyle='#7c4325';c.arc(126*k,-142,6,0,6.29);c.fill()}
+   c.restore()
+  }
+ }else if(id==='map'||id==='rules'){
+  fill(0,0,1024,512,tan);fill(22,18,980,84,dull);
+  label(id==='map'?'南  楼   /   疏  散  图':'晨 读 值 日 须 知',512,63,44,tan);
+  if(id==='map'){
+   for(const [x,y,a,b,n] of [[72,148,270,96,'西楼梯'],[72,271,460,109,'公告大厅'],[566,188,360,192,'广播室'],[72,399,854,74,'南操场']]){
+    fill(x,y,a,b,'#697b66');label(n,x+a/2,y+b/2,34,tan)
+   }
+   fill(362,305,283,14,red);fill(633,307,12,125,red);fill(348,293,32,32,red)
+  }else{
+   ['01   缺席条交至广播室','02   听见自己的声音，停止跟读','03   明日的名单请在今天补签'].forEach((v,i)=>label(v,512,183+i*112,46,i===2?red:dull))
+  }
+ }else if(id==='booth'){
+  const g=c.createLinearGradient(0,0,0,512);
+  for(const [s,a] of [[0,'#142832'],[.44,'#425d62'],[.8,'#24353b'],[1,'#11171e']])g.addColorStop(s,a);
+  fill(0,0,1024,512,g);
+  for(let k=0;k<8;k++){
+   const d=1/(1+.59*k);fill(512-d*139,255-d*195,d*278,12*d,'#b6dbd5');
+   fill(512-d*490,256-d*247,d*42,d*500,'#16242c');fill(512+d*448,256-d*247,d*42,d*500,'#14242b')
+  }
+  for(let j=0;j<2;j++)fill(329+366*j,0,22,512,'#0b141a');
+  fill(0,385,1024,13,'#0d181b');for(let i=0;i<13;i++)fill(0,i*13,1024,6,'#101b20ae');
+ }else if(id==='dial'){
+  fill(0,0,1024,512,'#151f23');c.translate(512,256);c.scale(2,1);
+  for(const [r,col] of [[250,'#754128'],[242,'#ffd491'],[235,'#1d2125'],[223,'#ce854a'],[218,'#251d1e']]){
+   c.beginPath();c.fillStyle=col;c.arc(0,0,r,0,6.284);c.fill()
+  }
+  for(let i=0;i<60;i++){
+   c.save();c.rotate(i*Math.PI/30);fill(-2,-211,i%5?3:6,i%5?9:18,tan);c.restore()
+  }
+  for(let i=1;i<=12;i++)label(i,164*Math.sin(i*.523599),-164*Math.cos(i*.523599),42,'#ffde98','Georgia');
+  for(const [a,b,t] of [[3.835,115,14],[1.989,165,7]]){
+   c.save();c.rotate(a);fill(-t/2,-b,t,b+30,'#ffe1a2');c.restore()
+  }
+  c.restore();return
+ }else if(id==='upside'){
+  fill(0,0,1024,512,'#62241b');c.scale(1,2.33);label('西 楼   /   早 读 评 比',512,112,104,'#ffe2a0')
+ }else if(id==='vu'){
+  fill(0,0,1024,512,'#261c14');
+  for(const x of [261,763]){
+   fill(x-238,37,476,426,'#f3bf69');
+   for(let j=0;j<=28;j++){
+    c.save();c.translate(x,398);c.rotate((j-14)*.05);fill(-3,-294,6,j%4===0?55:25,j>21?red:dark);c.restore()
+   }
+   label('VU',x,266,53,dark,'Georgia')
+  }
+ }else if(id.startsWith('lane')){
+  fill(0,0,1024,512,'#873d30');label(id.slice(4),512,256,492,'#f5e6bf','Arial')
+ }else{
+  const [bg,color,str,size]=({
+   radio:['#172e2c','#d9e2b1','广  播  室     →',151],
+   field:['#114039','#c9ece0','操   场     ↑',178],
+   return:['#114039','#c9ece0','公 告 大 厅',149],
+   stairs:['#104037','#bcded6','↑  西 楼 梯   2F',118],
+   south:['#102626','#cfe2d2','南 楼   /   早 读 大 厅',119],
+   sign:['#ece0be','#8e2922','缺 席 补 签',168],
+   live:['#811e16','#ffb689','●   O N    A I R',154]
+  })[id];
+  fill(0,0,1024,512,bg);c.strokeStyle=color;c.lineWidth=6;c.strokeRect(21,26,982,460);
+  c.save();c.translate(512,256);c.scale(1,id==='sign'?1.3:1.93);label(str,0,0,size,color);c.restore()
+ }
+ for(let j=0;j<5900;j++)fill(dice()*1024,dice()*512,dice()*3,dice()*2,j%3?'#00000026':'#fbffea31');
+ c.restore()
+}
+
+const southGoals=[
+ {p:[0,12.06],f:false,label:'公告栏',action:'取缺席条',look:boardSpot,tilt:.06},
+ {p:[9.56,11.63],f:false,label:'广播室',action:'调频',look:deckSpot,tilt:-.075},
+ {p:[7,27.85],f:false,label:'升旗台',action:'补签',look:poleSpot,tilt:.09}
+];
+function southRoom(){
+ if(upstairs||eye[1]<7)return '';
+ if(eye[1]>17)return eye[1]>26&&Math.abs(eye[0]-7)<4?'升旗台':'南操场';
+ return eye[0]>6?'广播室':'公告栏大厅'
+}
+function initSouth(){
+ const station=pick(frequencies);
+ game.south={step:0,station,ink:0,onAir:-100,signed:-100,next:0,epoch:0,line:'',until:-1,invert:0,seenField:false};
+ $('nightEcho').textContent='';$('nightEcho').style.opacity=0;
+ campusMotion(0);
+}
+function echoLine(s,duration=4.7){
+ const route=game.south;route.until=elapsed+duration;route.line=s;
+ $('nightEcho').textContent=s;$('nightEcho').style.opacity=1
+}
+function southAction(){
+ const r=game.south;
+ if(upstairs||eye[1]<7)return null;
+ const [x,z]=eye;
+ if(Math.abs(x)<2.49&&z>=10.76&&z<12.72)return r.step===0?['取下缺席条',takeSlip]:['查看公示栏',()=>echoLine(r.step===3?'所有人的缺席时间都变成了 07:19。':'缺席条背面写着　FM '+r.station+'　·　明日 07:19')];
+ if(x>7.25&&x<11.88&&z>10.59&&z<12.02)return ['操作调音台',()=>r.step===0?echoLine('收音机上夹着一行字　「频率在大厅的红签背面。」'):r.step===1?panelOpen('tuner'):playArchive];
+ if(Math.abs(x-7)<2.45&&z>27.49&&z<29.49)return r.step<2?['检查签到处',()=>echoLine('「先听广播，再替缺席的人答到。」')]:r.step===2?['替周佳乐答到',answerRoll]:['查看签名',()=>echoLine('签名栏里，写的是「西楼 101」。')];
+ return null
+}
+function takeSlip(){
+ const r=game.south;if(r.step||upstairs||distance(eye,boardSpot)>3.64)return;
+ chapterFx?.cancel();r.step=1;r.ink=elapsed;game.arrowAt=-1;
+ cue(0,10.6,813,96,.23,.41,'triangle');
+ echoLine('周佳乐缺席　明日 07:19　FM '+r.station,5.2)
+}
+function tuneRadio(freq){
+ const r=game.south;if(r.step!==1||southRoom()!=='广播室'||distance(eye,deckSpot)>3.03)return;
+ if(freq!==r.station){
+  noise(eye,false,14,'串台声');cue(...deckSpot,1702,217,.15,.53,'sawtooth');
+  if(showPanel)$('alarmText').textContent='只有杂音，看看缺席条背面的频率。';return
+ }
+ dismiss();game.arrowAt=-1;r.step=2;playArchive()
+}
+function playArchive(){
+ const r=game.south;
+ silenceLine();r.onAir=elapsed;r.heard=false;
+ echoLine('「不管了，佳乐，你在哪？」　明天的录音里，怎么会有我的声音？',4.15);
+ cue(...deckSpot,512,151,.31,.17,'triangle');noise(eye,false,12,'广播声');
+ if(!audio||audio.state!=='running'){playVoice(2);return}
+ // Reuse the narrator's actual opening line. Only the tape copy is band-limited.
+ const src=audio.createBufferSource(),band=audio.createBiquadFilter(),amp=audio.createGain();
+ src.buffer=getVoice(2);src.playbackRate.value=.939;band.type='bandpass';band.frequency.value=1290;band.Q.value=.59;
+ amp.gain.value=1.38;src.connect(band);band.connect(amp);amp.connect(master);
+ const delay=audio.createDelay(.5),ref=audio.createGain();delay.delayTime.value=.218;ref.gain.value=.23;
+ band.connect(delay);delay.connect(ref);ref.connect(master);
+ reader=src;src.start(audio.currentTime+.28);
+ src.onended=()=>{src.disconnect();if(reader===src)reader=null};
+}
+function answerRoll(){
+ const r=game.south;if(r.step!==2||southRoom()!=='升旗台'||distance(eye,poleSpot)>3.45)return;
+ r.step=3;r.signed=elapsed;game.arrowAt=-1;protectedUntil=Math.max(protectedUntil,elapsed+5.4);
+ r.aim=yaw;r.look=pitch;
+ echoLine('签到簿上的字在倒着写。抬头。',3.2);
+ noise(eye,false,20,'升旗铃');
+ cue(7,30,706,689,.46,3.6);cue(7,31,1411,1362,.177,2.59,'sine',.12);
+ cue(7,34,126,29,.62,4.36,'triangle',.62);
+}
+function campusMotion(dt){
+ const r=game.south,t=elapsed,ink=r.step?ease(t-r.ink,0,1.17):0,run=t-r.onAir;
+ const since=t-r.signed,inv=r.invert=r.step===3?ease(since,.47,3.81):0;
+ for(const [i,o] of noticeFaces.entries())o.gone=i!==+(ink>.57);
+ for(const {o,x,i} of leaflets){
+  const d=r.step?ease(t-r.ink,.032*i,1.66):0;
+  o.x=x+d*.28*Math.sin(i*8);o.z=10.664+d*(.35+.047*i);o.y=.65-d*.623+.127*Math.sin(d*3.14);
+  o.pose=basis(0,.042*Math.sin(2.5*t+i)*(1-d),1.57*d);
+  o.gone=i===7&&!!r.step
+ }
+ for(const {o,i,x,a} of spools){
+  const k=a+(i===0?1:-1)*(t*.29+Math.min(run,8)*3.82);
+  o.x=x+.157*Math.cos(k);o.y=1.63+.157*Math.sin(k);o.pose=basis(0,k)
+ }
+ for(const {x,o} of vu){
+  const a=.51*Math.sin(t*15+x)*(run<6?1:.09)-.19;
+  o.x=x+.058*Math.sin(a);o.y=1.59+.063*Math.cos(a);o.pose=basis(0,-a)
+ }
+ signals.forEach((o,i)=>o.col=(i<((run<6?10:3)+Math.sin(t*8)*4)?litGold:patina));
+ for(const [i,o] of flagBands.entries()){
+  const wave=i/24,a=wave*6-t*2.4;
+  o.x=7.103+i*.106;o.y=3.71+3.982*inv+wave*(Math.sin(a)*.119-.214);o.z=30.26+wave*.225*Math.sin(a);
+  o.pose=basis(-.49*wave*Math.cos(a),.012*wave*Math.sin(a));
+ }
+ strangeClock.y=8.24+32*(1-inv);upsideTitle.y=6.05+32*(1-inv);
+ strangeClock.gone=upsideTitle.gone=!inv;
+ for(const {o,x,z,s,k} of looseScorecards){
+  o.gone=!inv;if(!inv)continue;
+  const d=(s*since+k)%7;o.x=x+.67*Math.sin(d+k);o.y=.165+d*1.543;o.z=z+.38*Math.cos(k+d);
+  o.pose=basis(k+d,d*1.19,d*1.641)
+ }
+ if(!dt)return;
+ if(r.step===3&&since<5.53&&!hidden&&!fall){
+  if(look||['w','a','s','d','q','r','arrowleft','arrowright','arrowup','arrowdown'].some(k=>keys.has(k))||joyId!==null)r.freeLook=true;
+  if(!r.freeLook){
+   const a=Math.atan2(6.22-eye[0],eye[1]-33)-r.aim;
+   yaw=r.aim+Math.atan2(Math.sin(a),Math.cos(a))*ease(since,0,1.45);
+   pitch=r.look+(.73-r.look)*ease(since,.16,3.01)-.755*ease(since,4.01,1.51)
+  }
+ }
+ if(r.step===3&&since>=4.56&&!r.back){r.back=true;echoLine('西楼倒过来了。穿过大厅，回西楼梯。',5.33)}
+ if(r.step===2&&run>4.2&&!r.heard){
+  r.heard=true;echoLine('三声敲击，从南操场的升旗台传来。',4.1);
+  for(let j=0;j<3;j++)cue(10.8,18.7,335,93,.86,.4,'triangle',j*.35)
+ }
+ $('nightEcho').style.opacity=clamp((r.until-t)*3);
+ if(!r.seenField&&eye[1]>17.42){
+  r.seenField=true;cue(7,30,703,417,.51,2.31);cue(3,25,116,39,.64,2.9,'triangle',.64)
+ }
+}
+function southSound(t){
+ const r=game.south,room=southRoom();
+ if(!room)return false;
+ const field=eye[1]>17,studio=!field&&eye[0]>6;
+ const now=audio.currentTime;
+ wind.frequency.setTargetAtTime(field?1540:studio?(elapsed-r.onAir<4?2550:775):415,now,.4);
+ hum.gain.setTargetAtTime(field?.012:studio?.066:.033,now,.52);
+ if(t>r.next){
+  r.next=t+(field?2330:studio?506:1030);
+  if(studio)cue(9.5,10,800+52*(r.epoch%2),198,.077,.075,'triangle');
+  else if(field){
+   for(let j=0;j<5;j++)cue((r.epoch%2?13:2)+(r.epoch%2?-1:1)*j*2.6,24,186-j*5,41,.69,.218,'triangle',j*.307);
+   cue(7,30,1828,1518,.142,.9,'sine',.81);
+  }else{
+   cue(0,10.6,r.epoch%2?1108:816,282,.21,.084,'triangle');
+   cue(-4,7.22,533,174,.072,.152,'triangle',.235)
+  }
+  r.epoch++
+ }
+ return true
+}
 
 const portalStart=objects.length;
 const clockFace=panelArt(1.65,1.89,-14.34,8.9,5.9,'clock');
@@ -5732,6 +6294,7 @@ function facingPlayer(pos,range){
 let phase,guard,alertUntil=0,protectedUntil,hidden,quiet,noticeUntil,notice,elapsed;
 const landing=[-4,-14];
 function room(){
+ if(southRoom())return southRoom();
  if(onSteps())return '西楼梯';
  if(!upstairs)return eye[0]<-2?'1F · 西走廊':'1F · 教室';
  return eye[0]<-1.35&&eye[1]>-7?'2F · 阅览室':eye[0]>1.35?(eye[1]<-3.15?'2F · 实验室':'2F · 音乐室'):'2F · 长廊';
@@ -5860,69 +6423,63 @@ function resetEffects(){
 }
 
 // Find a walkable route on the current floor. Each staircase crossing starts a fresh leg.
+// Each floor has its own cached walk grid. Sliding doors are opened on approach.
+const routeGrids=new Map();
 function routeOn(start,goal,upper){
- const cell=.25;
- function pass(x,z){
-  if(x<-2&&z<-7.1){
-   if(upper&&z>-13.1&&goal[1]<-13.1)return false;
-   if(!upper&&z<=-13.1&&goal[1]>-13.1)return false;
-  }
-  return staticWalk(x,z,upper)&&(upper||game.passage||!segment([x,z],[x,z],.2,secretGate.wall))
- }
- const obstacles=(upper?highWalls:walls).slice();if(!upper&&!game.passage)obstacles.push(secretGate.wall);
- // Include the two virtual rail boundaries, with the same player clearance.
- const length=upper?6:8;
- for(const [x,w] of [[-5.985,.63],[-2.265,.13]])obstacles.push([x,-7.1-length/2,w,length-.4]);
+ const sealed=!upper&&!game.passage,cell=.25,cols=101,rows=203;
+ const pass=(x,z)=>staticWalk(x,z,upper)&&(!sealed||!segment([x,z],[x,z],.20,secretGate.wall));
+ const cross=x=>x[0]<-2&&x[1]<-7.1&&((upper&&x[1]>-13.1&&goal[1]<-13.1)||(!upper&&x[1]<=-13.1&&goal[1]>-13.1));
  function clear(a,b){
-  // Exact line vs expanded furniture rectangles keeps diagonal turns clear of door jambs.
-  for(const [x,z,w,d] of obstacles){
-   let start=0,end=1;
-   for(const [axis,center,r] of [[0,x,w/2+.2],[1,z,d/2+.2]]){
-    const v=b[axis]-a[axis],offset=center-a[axis];
-    if(Math.abs(v)<1e-9){if(Math.abs(offset)>=r){end=-1;break}continue}
-    const p=(offset-r)/v,q=(offset+r)/v;
-    start=Math.max(start,Math.min(p,q));end=Math.min(end,Math.max(p,q));
-    if(end<=start)break
-   }
-   if(end>start)return false;
+  if(cross(b)||!pass(...b))return false;
+  if((upper?highWalls:walls).some(rect=>segment(a,b,.20,rect)))return false;
+  if(sealed&&segment(a,b,.20,secretGate.wall))return false;
+  if(segment(a,b,0,[-5.79,-11.14,.64,upper?4:8.08])||segment(a,b,0,[-2.265,upper?-10.1:-11.14,.53,upper?6:8.08]))return false;
+  if(Math.min(a[0],b[0])<-2&&Math.min(a[1],b[1])<-7.1){
+   const n=Math.ceil(distance(a,b)/.07);
+   for(let i=1;i<n;i++){const q=[a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n];if(cross(q)||!pass(...q))return false}
   }
-  const n=Math.ceil(distance(a,b)/.025);
-  for(let i=1;i<=n;i++)if(!pass(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n))return false;
-  return true;
+  return true
  }
- if(clear(start,goal))return [goal];
- const queue=[{p:start,prev:null}],seen=new Set();
- // Join the grid from narrow gaps beside the shelving.
+ if(clear(start,goal))return [copyPos(goal)];
+ const size=cols*rows,index=(x,z)=>Math.round((x+6)*4)+Math.round((z+15)*4)*cols;
+ const pos=i=>[(i%cols)*cell-6,Math.floor(i/cols)*cell-15];
+ const key=upper?'upper':sealed?'sealed':'ground';
+ let grid=routeGrids.get(key);
+ if(!grid){
+  grid=new Uint8Array(size);
+  for(let i=0;i<size;i++)grid[i]=+pass(...pos(i));
+  routeGrids.set(key,grid)
+ }
+ const queue=new Int32Array(size),from=new Int32Array(size),origin=index(...start);
+ let head=0,tail=0,end=0;
  for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++){
-  const x=Math.round(start[0]/cell)+dx,z=Math.round(start[1]/cell)+dz;
-  const q=[x*cell,z*cell];
-  if(pass(...q)&&clear(start,q)){queue.push({p:q,prev:queue[0]});seen.add(x+64*z)}
+  const i=origin+dx+cols*dz;
+  if(!grid[i]||!clear(start,pos(i)))continue;
+  from[i]=-1;queue[tail++]=i
  }
- let end=null;
- for(let i=0;i<queue.length;i++){
-  const cur=queue[i],p=cur.p;
-  if(distance(p,goal)<.43&&clear(p,goal)){end=cur;break}
-  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
-   const x=Math.round(p[0]/cell)+dx,z=Math.round(p[1]/cell)+dz,id=x+64*z;
-   if(seen.has(id))continue;
-   const q=[x*cell,z*cell];
-   if(!pass(...q)||(!i&&!clear(p,q)))continue;
-   seen.add(id);queue.push({p:q,prev:cur});
+ while(head<tail){
+  const i=queue[head++],p=pos(i);
+  if(distance(p,goal)<.43&&clear(p,goal)){end=i;break}
+  for(const j of [i+1,i-1,i+cols,i-cols]){
+   if(!grid[j]||from[j]||cross(pos(j)))continue;
+   from[j]=i;queue[tail++]=j
   }
  }
  if(!end)return [];
  const raw=[goal];
- for(let cur=end;cur;cur=cur.prev)raw.unshift(cur.p);
- const smoothed=[];
+ for(let k=end;k>0;k=from[k])raw.unshift(pos(k));
+ raw.unshift(start);
+ const route=[];
  for(let i=0;i<raw.length-1;){
-  let j=raw.length-1;
-  while(j>i+1&&!clear(raw[i],raw[j]))j--;
-  smoothed.push(raw[j]);i=j;
+  let j=raw.length-1;while(j>i+1&&!clear(raw[i],raw[j]))j--;
+  route.push(copyPos(raw[j]));i=j
  }
- return smoothed
+ return route
 }
+
 // The guard shares the player's walkable surfaces. The only floor change is the stair landing.
 const patrolStops=[
+ [-4.26,12.5,0],[.23,14.3,0],[9.42,12.37,0],[10.8,18.9,0],[3.98,23.63,0],[9.7,27.08,0],
  [-4,4,0],[-3.67,-5.9,0],[1.61,-6.71,0],[4.93,-3.5,0],[1.7,3.36,0],[4.87,5.87,0],
  [0,-13.76,1],[0,-6,1],[0,4.32,1],[3.51,-9.84,1],[3.4,2.4,1],[-3.24,-1.93,1],[-2.23,4.1,1]
 ];
@@ -6095,6 +6652,7 @@ function updateCoins(){
  }
 }
 function nextGoal(){
+ if(game.south.step<3)return southGoals[game.south.step];
  if(!game.key)return {p:game.keySpot,f:true,label:keySpawns[previousSpawn].name,action:'钥匙'};
  if(!game.log)return {p:game.logSpot,f:true,label:game.logData.name,action:'值班簿'};
  if(!game.power)return {p:[-4.39,-.6],f:false,label:'西走廊配电箱',action:'断电'};
@@ -6112,21 +6670,25 @@ function drive(dt){
  if(phase===2||!auto)return;
  if(rest>0){rest-=dt;return}
  const goal=nextGoal(),id=goal.action+upstairs;
+ if(game.south.step===3&&elapsed-game.south.signed<5.64)return;
  if(leg!==id||!trip.length){trip=routeFor(eye,upstairs,goal.p,goal.f);leg=id;stuck=0}
  const next=trip[0];if(!next){leg='';return}
  const dist=distance(eye,next),arrived=trip.length===1&&goal.f===upstairs&&dist<.07;
- const focus=arrived?(!game.key?keyPosition:!game.log?game.logData.position:!game.power?breaker:door):next;
+ const focus=arrived?goal.look||(!game.key?keyPosition:!game.log?game.logData.position:!game.power?breaker:door):next;
  const a=Math.atan2(focus[0]-eye[0],eye[1]-focus[1])-yaw;
  const diff=Math.atan2(Math.sin(a),Math.cos(a));yaw+=diff*(1-Math.exp(-6*dt));
- const tilt=onSteps()?(goal.f?.38:-.44):arrived&&!game.log?-.33:-.07;
+ const tilt=arrived&&goal.look?goal.tilt:onSteps()?(goal.f?.38:-.44):arrived&&!game.log?-.33:-.07;
  pitch+=(tilt-pitch)*(1-Math.exp(-5*dt));
  if(arrived){
   if(Math.abs(diff)>.08)return;
-  if(!game.key)takeKey();
+  if(game.south.step===0)takeSlip();
+  else if(game.south.step===1)tuneRadio(game.south.station);
+  else if(game.south.step===2)answerRoll();
+  else if(!game.key)takeKey();
   else if(!game.log)takeLog();
   else if(!game.power)tripSwitch(game.wire);
   else tryCode(game.code);
-  leg='';rest=1.23;return
+  leg='';rest=goal.look?(goal.action==='调频'?4.88:2.41):1.23;return
  }
  if(dist<.0001){trip.shift();return}
  if(Math.abs(diff)>1.1)return;
@@ -6156,13 +6718,13 @@ function resetRound(){
  const logData=pick(keySpawns.filter(k=>k.name.slice(0,3)!==keySpawns[previousSpawn].name.slice(0,3)));
  const spot=([x,z])=>[x,z+(z>4?-1:1)];
  game={logData,logSpot:spot(logData.position),keySpot:spot(keyPosition),key:false,log:false,power:false,wire:pick(['A','B','C']),formula,sequence,code:[...order].map(i=>digits[i]).join(""),lives:3,invincible:false,stamina:1,runLock:false,running:false,bump:0,pulse:0,arrowAt:-1,passage:false,steps:0};
- syncInvincibility();
+ syncInvincibility();initSouth();
  book.forEach(({o,a,c})=>{o.x=logData.position[0]+a;o.z=logData.position[1]+c;o.gone=false});
  for(const o of mechanisms){o.y=1.405;o.col=[.99,.55,.18]}
  lockLight.col=[1,.14,.08];for(const t of tokens){t.active=false;t.o.gone=true}
  guard=pick([[4.9,-6],[1.6,-6.4],[4.92,4.88]]);ai={mode:'patrol',f:false,seen:-100};choosePatrol();
  for(const d of gates){d.open=!!d.f&&Math.random()<.28;d.progress=+d.open}
- eye=[-4,4];yaw=pitch=act=travel=nextStep=0;
+ eye=[0,15.31];yaw=pitch=act=travel=nextStep=0;
  updateGates(0);walkPatrol(guard,null,0,0);
  resetEffects();quietBtn.setAttribute('aria-pressed','false');dlg.classList.remove('danger','sheltered');
  hush();$('nightTime').textContent='07:19';
@@ -6202,7 +6764,7 @@ function capture(){
 }
 function respawn(){
  if(!game.lives||!fall)return;
- dismiss();eye=upstairs?landing.slice():[-4,4];yaw=upstairs?Math.PI/2:0;pitch=0;
+ dismiss();eye=upstairs?landing.slice():game.south.step<3?[0,15.31]:[-4,4];yaw=upstairs?Math.PI/2:0;pitch=0;
  choosePatrol();ai.seen=-100;protectedUntil=elapsed+6;game.stamina=1;game.witness=false;game.arrowAt=0;
  fall=null;dlg.classList.remove('caught','danger');shade.style.opacity=0;caption.style.opacity=0;
  message('已保留线索 · 六秒内安全',3);
@@ -6225,6 +6787,11 @@ function panelOpen(mode){
  clearInput();showPanel=mode;typed='';const el=$('nightPanel');el.hidden=false;dlg.classList.add('solving');
  const death=mode==='death',code=mode==='code';
  const btn=(id,label)=>'<button data-value="'+id+'">'+label+'</button>';
+ if(mode==='tuner'){
+  el.innerHTML='<section class="tuner"><small>南楼　 /　 晨读广播站</small><h2>接通点名录音</h2><p>缺席条背面　FM '+game.south.station+' MHz</p><div>'+frequencies.map(n=>btn(n,n)).join('')+'</div>'+btn('back','收起')+'<small id="alarmText">磁带日期　·　明天</small></section>';
+  animate(el.firstElementChild,[{opacity:0,translate:'0 15px'},{opacity:1,translate:'0 0'}],320);
+  return
+ }
  const option=death?(game.lives?btn('continue','继续'):'')+btn('reset','重新开局'):code?[1,2,3,4,5,6,7,8,9,'删除',0,'确认'].map(a=>btn(a,a)).join(''):['A','B','C'].map(a=>btn(a,a)).join('');
  el.innerHTML='<section class="'+mode+'"><small>'+(death?'07 : 19　/　巡查记录':code?'101　/　电磁门禁':'1F　/　西楼配电箱')+'</small><h2>'+(death?(game.lives?'脚步停在了身后':'第三次铃声响了'):code?'输入档案室密码':'切断门禁回路')+'</h2><p>'+(death?(game.lives?'剩余 '+game.lives+' 次机会，已保留道具和机关进度。':'机会耗尽，重新开局将重置物品和密码。'):code?'值班簿　'+game.formula+'<br>按房间顺序输入　'+game.sequence:'值班簿记录　门禁在 '+game.wire+' 区')+'</p>'+(code?'<output id="codeRead">· · ·</output>':'')+'<div>'+option+'</div>'+(death?'':btn('back','收起')+'<small id="alarmText">留意身后的脚步声</small>')+'</section>';
  animate(el.firstElementChild,[{opacity:0,translate:'0 14px'},{opacity:1,translate:'0 0'}],300)
@@ -6233,10 +6800,11 @@ function inputPanel(k){
  if(!showPanel)return;
  if(showPanel==='death'){
   if(k==='continue')respawn();
-  if(k==='reset'){dismiss();resetRound();started=last=introLast=performance.now();chapter('07 : 19   /   西楼','又是这一天',2200)}
+  if(k==='reset'){dismiss();resetRound();started=last=introLast=performance.now();chapter('07 : 19   /   南楼','又是这一天',2200)}
   return
  }
  if(k==='back'){dismiss();return}
+ if(showPanel==='tuner'){if(frequencies.includes(k))tuneRadio(k);else if(/^[123]$/.test(k))tuneRadio(frequencies[+k-1]);return}
  if(showPanel==='switch'){if(/^[ABC]$/.test(k))tripSwitch(k);return}
  if(k==='确认'){tryCode(typed);typed=''}
  else if(k==='删除')typed=typed.slice(0,-1);
@@ -6257,7 +6825,7 @@ function takeLog(){
  cue(...eye,393,784,.26,.55);message('值班簿 · '+game.wire+' 区门禁 · 已抄下房间编号')
 }
 function tripSwitch(letter){
- if(upstairs||distance(eye,breaker)>1.63||!game.key||!game.log||game.power)return;
+ if(game.south.step<3||upstairs||distance(eye,breaker)>1.63||!game.key||!game.log||game.power)return;
  if(letter!==game.wire)return alarm();
  dismiss();game.power=true;game.arrowAt=-1;
  const lever=mechanisms['ABC'.indexOf(letter)];lever.y=1.269;lever.col=teal;
@@ -6273,10 +6841,11 @@ function action(){
  if(showPanel||fall)return null;
  if(phase===2)return shot?.ready&&!shot.spoken?['叫醒周佳乐',callJia]:null;
  if(hidden)return ['离开'+game.hide.kind,hideNow];
+ const localAction=southAction();if(localAction)return localAction;
  if(upstairs&&!game.key&&distance(eye,keyPosition)<1.6)return ['拿取钥匙',takeKey];
  if(upstairs&&!game.log&&distance(eye,game.logData.position)<1.6)return ['翻开值班簿',takeLog];
  if(!upstairs&&distance(eye,door)<1.68)return ['档案室密码锁',()=>game.power?panelOpen('code'):message('电磁锁通电中 · 先切断西走廊回路')];
- if(!upstairs&&!game.power&&distance(eye,breaker)<1.62)return ['检查配电箱',()=>game.key&&game.log?panelOpen('switch'):message('需要配电箱钥匙和值班簿')];
+ if(!upstairs&&!game.power&&distance(eye,breaker)<1.62)return ['检查配电箱',()=>game.south.step<3?message('配电箱锁定 · 先到南楼补签'):game.key&&game.log?panelOpen('switch'):message('需要配电箱钥匙和值班簿')];
  const d=gateNear(eye,upstairs);
  if(d)return [(d.open?'关闭':'推开')+(d.secret?'检修暗门':d.name+'门'),()=>toggleGate(d)];
  const coin=tokens.find(t=>t.active&&t.hit&&t.f===upstairs&&distance(t.end,eye)<1.24&&sight(eye,upstairs,t.end,t.f));
@@ -6286,7 +6855,6 @@ function action(){
 }
 function sneak(){if(auto||fall||phase===2||hidden||showPanel)return;quiet=!quiet;if(quiet)game.runLock=false;quietBtn.setAttribute('aria-pressed',String(quiet))}
 function runToggle(){if(!auto&&!hidden&&!fall&&!showPanel){if(quiet)sneak();game.runLock=!game.runLock}}
-
 
 function roadside(t){
  if(frameDrop<0&&!upstairs&&eye[0]<-2&&eye[1]<1.85){frameDrop=t;cue(-2.2,-2.03,610,187,.21,.53,'triangle')}
@@ -6381,6 +6949,18 @@ function drawAir(t,ratio,focal,height,rift){
  if(upstairs&&!game.log&&distance(eye,game.logData.position)<3.35)halo(game.logData.position[0],5.12,game.logData.position[1],.56,'#ff623c',.56);
  if(upstairs&&!phase&&distance(eye,keyPosition)<3.35)halo(keyPosition[0],5.13,keyPosition[1],.49,'#ffb52c',.49);
  if(!upstairs&&phase===1&&eye[0]>-2)halo(1.65,2.73,-8.28,1.63,'#ff8342',.29);
+ if(eye[1]>17){
+  c.lineWidth=.85;c.strokeStyle='#b7d9eb';c.globalAlpha=.23;c.beginPath();
+  for(const [x,y,z,n] of particles){
+   const depth=1+n*2,xx=w*((x+3-yaw*.114+t*.000011*depth)%1),yy=(h+54)*((y+14+t*.00027*depth+pitch*.45)%1)-36;
+   c.moveTo(xx,yy);c.lineTo(xx+1.6*depth,yy+5.8*depth)
+  }
+  c.stroke();
+  for(const x of [-4.54,16.5])for(const z of [20.04,31.83])halo(x,9.29,z,4.1,'#b1e6f9',.42);
+  if(game.south.invert>.01)halo(7,9.84,36.1,10.3,'#ff6328',.34*game.south.invert);
+  c.globalAlpha=1;return
+ }
+ if(eye[1]>7&&eye[0]>6)halo(9.5,3,7.52,1.38,'#ff451c',.39);
  for(const [x,y,z,n] of particles){
   const v=project((x-.5)*7+Math.round(eye[0]*.5)*2+.15*Math.sin(t*.00024+z*24),((y*4+t*.00004)%4)+(upstairs?4:0),z*22-15);
   if(!v||v[2]>6.5)continue;
@@ -6395,7 +6975,7 @@ function animate(el,frames,ms,delay=0,fill='backwards'){
 }
 function chapter(number,name,duration=3100){
  chapterFx?.cancel();
- phaseTitle.innerHTML='<small>'+number+'</small>'+name;
+ phaseTitle.classList.toggle('southOpening',game.south.step===0);phaseTitle.innerHTML='<small>'+number+'</small>'+name;
  chapterFx=animate(phaseTitle,[{opacity:0,filter:'blur(10px)'},{opacity:1,filter:'blur(0)',offset:.24},{opacity:1,offset:.72},{opacity:0,letterSpacing:'.44em'}],duration)
 }
 function bed(){
@@ -6427,7 +7007,7 @@ function cue(x,z,start,end,gain,dur,type='sine',delay=0){
 function soundscape(t){
  if(!atmosphere||!audio||fall)return;
  const ac=audio.currentTime;
- wind.frequency.setTargetAtTime(upstairs?320:eye[0]<-2?1190:550,ac,.55);
+ if(!southSound(t)){wind.frequency.setTargetAtTime(upstairs?320:eye[0]<-2?1190:550,ac,.55);
  hum.gain.setTargetAtTime(phase===1?.054:.023,ac,.45);
  if(t>nextBeat){
   nextBeat=t+(phase===0?4100:2200)+Math.random()*1400;
@@ -6438,6 +7018,7 @@ function soundscape(t){
  if(t>nextKnock){
   nextKnock=t+(phase===1?740:1260);
   cue(1.65,-8,1455,540,.105,.11,'triangle');cue(1.65,-8,630,340,.057,.19,'sine',.10)
+ }
  }
  const g=guard;
  if(t>nextSound&&patrolPose[0].swing>.13){
@@ -6628,8 +7209,9 @@ function updateHud(t){
  if(phase===2||fall)return;
  const put=(el,text)=>{if(el.textContent!==text)el.textContent=text};
  const target=nextGoal(),clue=game.log?'　'+game.wire+' 区':'';
- put($('#nightInfo b'),(game.power?'04  /  余下一分钟':game.log&&game.key?'03  /  断电':upstairs||game.log||game.key?'02  /  遗失物':'01  /  缺席者')+clue);
- put(objective,(target.f?'2F  ':'1F  ')+target.label+' · '+target.action);
+ const chapterName=['01  /  明日的名单','02  /  昨日的声音','03  /  空场点名'][game.south.step];
+ put($('#nightInfo b'),chapterName|| (game.power?'06  /  余下一分钟':game.log&&game.key?'05  /  断电':'04  /  遗失物')+clue);
+ put(objective,(target.look?(game.south.step===1?'FM '+game.south.station+'　':''):target.f?'2F  ':'1F  ')+target.label+' · '+target.action);
  const hunt=ai.mode==='chase'?'被发现了 · 绕开视线':ai.mode==='search'?'正在搜查附近':ai.mode==='listen'?'正在调查'+ai.heard:quiet?'潜行 · 避开正面':'留意巡查员的脚步';
  put(status,auto?'Auto · 自动探索':hidden?(game.witness?'他知道你在哪！':game.hide.kind+' · '+(ai.mode==='chase'?'屏住呼吸':hunt)):ai.mode==='chase'?hunt:elapsed<noticeUntil?notice:hunt);
  const [goal,label]=guide(),ang=Math.atan2(goal[0]-eye[0],eye[1]-goal[1])-yaw;
@@ -6671,13 +7253,13 @@ function tick(t){
    let moved=0;
    if(phase!==2){
     const from=eye.slice();introFrame(Math.min(.15,(t-introLast)*.001));
-    updateGates(dt);updateCoins();if(auto)drive(dt);else if(!showPanel)movement(dt);
+    updateGates(dt);updateCoins();campusMotion(dt);if(auto)drive(dt);else if(!showPanel)movement(dt);
     moved=distance(from,eye);travel+=moved;if(!auto&&!quiet&&moved>.005&&(game.steps-=moved)<=0){game.steps=.83;noise(eye,upstairs,game.running?13:2.8,game.running?"奔跑":"脚步")}
     if(!reduced){bounce=Math.sin(travel*8.7)*Math.min(.026,moved*.49);drift=Math.sin(travel*4.35)*Math.min(.004,moved*.071)}
     if(phase!==2){
      roadside(t);soundscape(t);
-     if(upstairs&&!act){act=1;chapter('02   /   二楼','迟到的脚步',2460);cue(-1,-10,590,61,.27,1.2,'triangle')}
-     if(game.power&&act!==2){act=2;chapter('03   /   电闸已断开','还差一分钟',2670);cue(...eye,2354,1177,.21,.98);cue(...eye,1175,393,.16,2.3,'triangle',.2)}
+     if(upstairs&&!act){act=1;chapter('04   /   二楼','迟到的脚步',2460);cue(-1,-10,590,61,.27,1.2,'triangle')}
+     if(game.power&&act!==2){act=2;chapter('05   /   电闸已断开','还差一分钟',2670);cue(...eye,2354,1177,.21,.98);cue(...eye,1175,393,.16,2.3,'triangle',.2)}
     }
    }
    patrol(dt,moved>.01)
@@ -6735,7 +7317,7 @@ function open(el){
  dlg.classList.add('intro');dlg.showModal();resetRound();clearInput();
  help=$('#helpNight');help.textContent=matchMedia('(pointer:coarse)').matches||innerWidth<760?'左侧摇杆移动　·　右侧拖动视角':'WASD 移动　·　拖动视角　·　Shift 跑　·　E 交互　·　C 潜行　·　G 投币　·　H 躲藏';
  $('#nightMix').hidden=true;$('#nightSound').setAttribute('aria-expanded','false');
- $('#nightTime').textContent='07:19';use.disabled=true;eye=[-4,4];yaw=pitch=0;
+ $('#nightTime').textContent='07:19';use.disabled=true;eye=[0,15.31];yaw=pitch=0;
  setupControls();startSound();bed();startChaseTrack();enterFilm(el);
  const id=++run;
  if(!document.fullscreenElement)dlg.requestFullscreen?.().catch(()=>{});
@@ -6748,7 +7330,7 @@ function open(el){
    if(id!==run)return;
    film.style.clipPath='none';for(const a of effects.splice(0))a.cancel();
    transitioning=false;dlg.classList.remove('intro');started=introLast=last=performance.now();
-   chapter('07 : 19   /   西楼','消失的一分钟',3200)
+   chapter('07 : 19   /   南楼','明日缺席',2830)
   };
   const reveal=effects[effects.length-1];
   if(!reveal||reveal.playState==='finished')done();else reveal.onfinish=done

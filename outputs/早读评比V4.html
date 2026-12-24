@@ -6745,6 +6745,57 @@ function launchFX(c,project,halo){
  c.restore()
 }
 
+// Two missing attendance slips, folded into hovering sentries.
+const slips=[[12,-6.38],[-4,2.15]].map(home=>{
+ const parts=[];
+ function fold(x,y,z,w,h,d,roll,col,lit=0){
+  const o=movable(0,0,0,w,h,d,col,lit);parts.push({o,x,y,z,roll})
+ }
+ const ivory=[.79,.735,.574],ink=[.072,.061,.052],red=[1.24,.19,.079];
+ for(const a of [-1,1]){
+  for(let j=0;j<5;j++)fold(a*(.13+.043*j),.037*j,-.022*j,.112,.48-.063*j,.029,-a*(.31+.171*j),j%2?paper:ivory);
+  fold(a*.087,.038,.129,.077,.045,.017,.27*a,red,5);
+  fold(a*.086,-.363,.015,.08,.42,.029,.074*a,ivory)
+ }
+ fold(0,.03,.062,.289,.305,.112,.7854,ivory);
+ fold(0,.036,.121,.303,.096,.016,0,ink);
+ fold(0,-.149,.136,.123,.123,.02,.785,red,5);
+ return {home,parts}
+});
+function initSlips(){
+ for(const s of slips){s.p=s.home.slice();s.route=[];s.r=0;s.lift=1.43;s.awake=false;s.engaged=false;poseSlip(s)}
+}
+function poseSlip(s){
+ const R=basis(s.r);
+ for(const {o,x,y,z,roll} of s.parts){
+  const p=rotVec(R,x,y,z);o.x=s.p[0]+p[0];o.y=s.lift+y;o.z=s.p[1]+p[2];o.pose=rotMat(R,basis(0,roll));o.gone=phase===2
+ }
+}
+function followSlips(dt){
+ for(const s of slips){
+  if(phase===2){poseSlip(s);continue}
+  if(upstairs||hidden||auto||onSteps())continue;
+  const x=s.p[0]-eye[0],z=s.p[1]-eye[1],r=Math.hypot(x,z);
+  const visible=sight(eye,false,s.p,false);
+  if(visible&&r<10)s.awake=true;
+  if(!s.awake||r>17)continue;
+  const depth=x*Math.sin(yaw)-z*Math.cos(yaw),dy=s.lift-(quiet?1.18:1.56),f=depth*Math.cos(pitch)+dy*Math.sin(pitch);
+  const focal=(1+.53*game.zoom)*lens*Math.min(1.61,Math.max(.82,1.64*canvas.width/canvas.height));
+  if(visible&&f>0&&Math.abs(x*Math.cos(yaw)+z*Math.sin(yaw))<f*canvas.width/canvas.height/focal+.43&&Math.abs(dy*Math.cos(pitch)-depth*Math.sin(pitch))<f/focal+.58)continue;
+  if(r<.97&&visible){
+   if(!s.engaged){s.engaged=true;noise(s.p,false,17,'纸页撕裂');foley('radio',...s.p,.75);message('纸影报出了你的位置 · 看着它后退')}
+   continue
+  }
+  if(r>2)s.engaged=false;
+  if(!s.to||distance(s.to,eye)>1.04){s.to=eye.slice();s.route=routeFor(s.p,false,s.to,false)}
+  while(s.route.length&&distance(s.p,s.route[0])<.04)s.route.shift();
+  const p=s.route[0];if(!p)continue;
+  const u=Math.min(1,dt*1.53/distance(s.p,p)),q=s.p.map((a,i)=>a+(p[i]-a)*u);
+  if(!staticWalk(...q,false)||blocked(q,false)||onFlight(q))continue;
+  s.p=q;s.r=Math.atan2(-x,-z);s.lift=1.43+.064*Math.sin(elapsed*6);poseSlip(s)
+ }
+}
+
 const portalStart=objects.length;
 const clockFace=panelArt(1.65,1.89,-14.34,8.9,5.9,'clock');
 clockFace.mat=9;
@@ -7124,12 +7175,12 @@ function noise(p,f,radius,kind){
  if(auto||phase===2||fall)return;
  game.noise={kind,until:elapsed+1.5,radius};
  function hear(){
- if(ai.dead||elapsed<protectedUntil&&kind!=='枪声'||ai.mode==='chase'&&elapsed-ai.seen<.94)return;
+ if(ai.dead||kind!=='枪声'&&(elapsed<protectedUntil||ai.mode==='chase'&&elapsed-ai.seen<.94||ai.mode==='listen'&&kind==='脚步'))return;
  const closed=gates.filter(d=>d.f===+f&&d.progress<.97&&segment(p,guard,0,d.wall)).length;
  const reach=distance(guard,p)+closed*1.55+(ai.f!==!!f?4:0);
  if(reach>radius)return;
  if(ai.f!==!!f&&!onFlight(guard)&&!onFlight(p)&&distance(guard,landing)+distance(landing,p)>radius)return;
- assign('listen',p,f);ai.alert=elapsed+.27;ai.heard=kind;} hear();alternate(hear);
+ assign('listen',p,f);ai.investigateUntil=elapsed+8;ai.alert=elapsed+.27;ai.heard=kind;} hear();alternate(hear);
 }
 function sight(p,f,q,g){
  if(f!==g&&!(onFlight(p)&&onFlight(q)))return false;
@@ -7141,32 +7192,26 @@ function sight(p,f,q,g){
 function seen(){
  if(ai.dead||hidden||auto||elapsed<protectedUntil)return false;
  const len=distance(guard,eye);
- const range=(quiet?3.25:game.running?10.7:8.75)*(game.power?1:.89)+(torch?1.3:0);
+ const recall=ai.memory&&ai.memoryFloor===upstairs&&distance(eye,ai.memory)<2?1.28:1;const range=recall*(quiet?3.25:game.running?10.7:8.75)*(game.power?1:.89)+(torch?1.3:0);
  return len<range&&facingPlayer(guard,len)&&sight(guard,ai.f,eye,upstairs)
 }
 function search(){
- ai.origin=copyPos(guard);ai.mode='search';ai.until=elapsed+5.5+Math.random()*2;
- ai.wait=elapsed+.95;ai.path=[];ai.scan=Math.random()<.5?-1:1;
+ if(ai.mode==='chase'){ai.memory=ai.target.slice();ai.memoryFloor=ai.floor;ai.forget=elapsed+12}
+ ai.mode='search';ai.scan=patrolPose[0].yaw;ai.index=0;ai.path=[];ai.hold=0
 }
-function searchNext(){
- const angle=Math.random()*Math.PI*2;
- for(let i=0;i<9;i++){
-  const q=[ai.origin[0]+Math.cos(angle+i)*2.05,ai.origin[1]+Math.sin(angle+i)*2.05];
-  if(crossing(q,ai.f)!==ai.f||!staticWalk(...q,ai.f))continue;
-  const path=routeOn(guard,q,ai.f);
-  if(path.length&&path.length<4){ai.target=q;ai.floor=ai.f;ai.path=path;ai.scan*=-1;return}
- }
- ai.wait=elapsed+.85;
+function scanThree(dt){
+ const state=patrolPose[0],target=ai.scan+[-1.12,0,1.12][ai.index];
+ const d=target-state.yaw;state.yaw+=clamp(d,-dt*1.93,dt*1.93);
+ if(Math.abs(d)<.045&&(ai.hold+=dt)>.51){ai.hold=0;if(++ai.index===3)choosePatrol()}
+ walkPatrol(guard,null,0,dt)
 }
 function steerGuard(dt){
  const state=patrolPose[0],mode=ai.mode;
  const move=(p,s)=>walkPatrol(guard,p,s,dt);
+ if(mode==='listen'&&elapsed>=ai.investigateUntil){search();return}
  if(mode==='listen'&&elapsed<ai.alert){move(null,0);return}
- if(mode==='search'){
-  if(elapsed>=ai.until){choosePatrol();move(null,0);return}
-  if(elapsed<ai.wait){state.yaw+=ai.scan*1.76*dt;move(null,0);return}
-  if(!ai.path.length)searchNext();
- }else if(elapsed>=ai.plan){
+ if(mode==='search'){scanThree(dt);return}
+ if(elapsed>=ai.plan){
   ai.path=routeFor(guard,ai.f,ai.target,ai.floor);
   ai.plan=elapsed+(mode==='chase'?.38:5.5);
  }
@@ -7175,7 +7220,7 @@ function steerGuard(dt){
  if(!next){
   move(null,0);
   if(mode==='patrol'){if(!ai.wait)ai.wait=elapsed+.7;if(elapsed>ai.wait)choosePatrol()}
-  else if(mode==='listen'||mode==='chase'&&elapsed-ai.seen>.38)search();
+  else if(mode==='listen'){if(!ai.investigateUntil||elapsed>=ai.investigateUntil)search()}else if(mode==='chase'&&elapsed-ai.seen>.38)search();
   return
  }
  const speed=mode==='escort'?2.62:mode==='chase'?3.18:mode==='listen'?2.02:mode==='search'?1.1:1.29;
@@ -7196,11 +7241,11 @@ function steerGuard(dt){
 function patrol(dt){
  if(phase===2){updateRescue();return}
  elapsed+=dt;
- stepGuard(dt);if(!fall)alternate(()=>stepGuard(dt));
+ followSlips(dt);stepGuard(dt);if(!fall)alternate(()=>stepGuard(dt));
  const near=nearestWarden();
  if(near.state===ai)chaseBeat();else alternate(chaseBeat)
 }
-function stepGuard(dt){
+function stepGuard(dt){if(ai.memory&&elapsed>=ai.forget)ai.memory=null;
  if(ai.dead){if(!ai.resting){walkPatrol(guard,null,0,dt);ai.resting=elapsed-ai.hurt>1.1}return}
  const visible=seen();
  if(visible){
@@ -7416,7 +7461,7 @@ function resetRound(){
  guard=pick([[4.9,-6],[1.6,-6.4],[4.92,4.88]]);ai={mode:'patrol',f:false,seen:-100};choosePatrol();
  for(const d of gates){d.open=!!d.f&&Math.random()<.28;d.progress=+d.open}
  eye=[0,15.31];yaw=pitch=act=travel=nextStep=0;
- updateGates(0);walkPatrol(guard,null,0,0);combatReset();resetChair();resetPace();planJobs();
+ updateGates(0);walkPatrol(guard,null,0,0);combatReset();resetChair();resetPace();planJobs();initSlips();
  resetEffects();quietBtn.setAttribute('aria-pressed','false');dlg.classList.remove('danger','sheltered');
  hush();$('nightTime').textContent='07:19';
 }
@@ -7693,7 +7738,7 @@ function soundscape(t){
  }
 }
 function completeRescue(){
- silenceLine();autoRescue=auto;setPilot(false);phase=2;
+ silenceLine();autoRescue=auto;setPilot(false);phase=2;followSlips(0);
  shot={start:performance.now(),from:eye.slice(),yaw,pitch,initial:quiet?1.18:1.56,turn:0,rift:0,spoken:false,ready:false,beat:0};
  dlg.classList.add('won');keys.clear();look=null;hidden=false;alertUntil=0;chapterFx?.cancel();
  dlg.classList.remove('sheltered','danger');

@@ -1,4 +1,5 @@
 module.exports=({edit,part,read})=>{
 require('./b2.cjs')({edit,part,read});
 require('./b3.cjs')({edit,part,read});
+require('./b4.cjs')({edit,part,read});
 }

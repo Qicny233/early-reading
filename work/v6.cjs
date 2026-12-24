@@ -7,4 +7,5 @@ require('./b6.cjs')({edit,part,read});
 require('./b7.cjs')({edit,part,read});
 require('./b8.cjs')({edit,part,read});
 require('./b9.cjs')({edit,part,read});
+require('./b10.cjs')({edit,part,read});
 }

@@ -5329,6 +5329,146 @@ function signTexture(title,t){
 
 // Sweep a rounded side outline through the depth, with circular transitions onto each cap.
 // Each point stores the signed core corner and the outward unit normal.
+// Parametric surfaces are baked into the same regional buffers as the original walls.
+function makeWorkshop(batches){
+ const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,k)=>a.map(v=>v*k);
+ const cross=([x,y,z],[u,v,w])=>[y*w-z*v,z*u-x*w,x*v-y*u],unit=a=>mul(a,1/(Math.hypot(...a)||1));
+ const tau=2*Math.PI,bronzed=[.58,.355,.119],zinc=[.31,.38,.39],lace=[.52,.54,.44],silk=[.126,.218,.238],coal=[.054,.073,.077];
+ function emit(out,v,n,c,m){out.push(...v,...n,...c,m)}
+ function group(pos){
+  const key=zoneOf({x:pos[0],y:pos[1],z:pos[2]});if(!batches.has(key))batches.set(key,[]);return batches.get(key)
+ }
+ function grid(out,rows,cols,fn,c,m){
+  let prev;
+  for(let i=0;i<=rows;i++){
+   const row=[];for(let j=0;j<=cols;j++)row.push(fn(i/rows,j/cols,i,j));
+   if(i)for(let j=0;j<cols;j++){
+    const A=prev[j],B=row[j],C=row[j+1],D=prev[j+1];
+    for(const v of [A,B,C,A,C,D])emit(out,v[0],v[1],v[2]||c,m)
+   }
+   prev=row
+  }
+ }
+ function tube(path,r,c,m=11,sides=7,out=group(path[0])){
+  const axes=[];let prev;
+  for(let i=0;i<path.length;i++){
+   const w=unit(sub(path[Math.min(path.length-1,i+1)],path[Math.max(0,i-1)]));
+   const u=unit(cross(w,prev|| (Math.abs(w[1])>.86?[1,0,0]:[0,1,0]))),v=cross(w,u);
+   axes.push([u,v]);prev=mul(v,-1)
+  }
+  grid(out,path.length-1,sides,(s,t,i)=>{
+   const n=add(mul(axes[i][0],Math.cos(t*tau)),mul(axes[i][1],Math.sin(t*tau)));
+   return [add(path[i],mul(n,r)),n]
+  },c,m)
+ }
+ const curve=(n,fn)=>Array.from({length:n+1},(_,i)=>fn(i/n));
+ function disk(x,y,z,profile,c,m,n=20){
+  grid(group([x,y,z]),profile.length-1,n,(s,t,i)=>{
+   const [r,h]=profile[i],a=Math.cos(t*tau),b=Math.sin(t*tau);
+   const [dr,dh]=sub(profile[Math.min(i+1,profile.length-1)],profile[Math.max(0,i-1)]);
+   return [[x+r*a,y+h,z+r*b],unit([dh*a,-dr,dh*b])]
+  },c,m)
+ }
+ function sculpt(o,out){
+  const {w,h,d,x,y,z,col:c}=o;
+  const back=w===.62&&h===.137&&d===.067,seat=w===.6&&h===.08&&d===.56;
+  const desktop=(w===1.6&&d===.8&&h===.09)||(h===.12&&d===.84&&y>4);
+  const pack=w===.44&&d===.2&&h===.48;
+  if(back||seat||desktop||pack){
+   const side=pack||back,span=(side?h:d)*.5,width=w*.5,thick=(side?d:h)*.5;
+   const m=pack?12:3,corner=pack?.076:back?.034:seat?.072:.044;
+   const point=(u,v,t)=>{
+    const edge=Math.max(0,Math.abs(u)*width-width+corner);
+    const q=span-corner+Math.sqrt(Math.max(0,corner*corner-edge*edge));
+    const slope=back?.012*(1-u*u):seat?-.011*(1-u*u)*(1-v*v):0;
+    const bow=back?.014*(1-2*u*u):pack?.027*(1-u*u)*(1-v*v):0;
+    return side?[x+width*u,y+v*(q-Math.abs(slope))+slope,z+bow+(thick-(pack?.027:.014))*t]:[x+width*u,y+slope+(thick+(seat?-.011:0))*t,z+q*v]
+   };
+   const vals=[-1,-.993,-.973,-.937,-.86,-.69,-.42,-.21,0,.21,.42,.69,.86,.937,.973,.993,1];
+   for(const sign of [-1,1]){
+    function face(axis,rows,cols,coord){
+     grid(out,rows,cols,(a,b,i,j)=>{
+      const u=axis===0?2*a-1:vals[i],v=b*2-1,p=coord(u,v);
+      const n=unit(cross(sub(coord(Math.min(1,u+.003),v),coord(Math.max(-1,u-.003),v)),sub(coord(u,v+.003),coord(u,v-.003))));
+      return [p,mul(n,sign*(axis===2?-1:1)*(side?1:-1))]
+     },c,m)
+    }
+    face(1,16,seat||pack?8:2,(u,v)=>point(u,v,sign));
+    face(2,16,1,(u,v)=>point(u,sign,v));
+    face(0,4,1,(u,v)=>point(sign,u,v));
+    const lip=vals.map(u=>point(u,sign,.79));
+    tube(lip,pack?.005:.0065,pack?lace:[.34,.194,.087],pack?12:3,6,out)
+   }
+   return true
+  }
+  if((c===steel||c===rubber||c===trim)&&Math.abs(w-d)<.019&&w<.123&&h>.17&&h>w*2){
+   disk(x,y,z,[[.001,-h/2],[w*.44,-h/2],[w*.5,-h*.47],[w*.5,h*.47],[w*.46,h/2],[.001,h/2]],c,11,10);return true
+  }
+  return false
+ }
+ function detail(){
+  // Bent supports, pencil cup, binding wires, hanging straps and edge irons.
+  for(const x of [0,3.4])for(const z of [-4,0,4]){
+   for(const s of [-1,1]){
+    tube([[x+s*.665,.48,z-.278],[x+s*.665,.692,z-.278],[x+s*.665,.762,z-.221],[x+s*.665,.79,z-.14],[x+s*.665,.79,z+.13],[x+s*.665,.768,z+.221],[x+s*.665,.69,z+.278],[x+s*.665,.44,z+.278]],.019,zinc);
+    tube([[x+s*.242,.27,z+.785],[x+s*.242,.395,z+.785],[x+s*.242,.421,z+.83],[x+s*.242,.421,z+1.14],[x+s*.242,.472,z+1.22],[x+s*.242,.81,z+1.22]],.018,zinc);
+    for(const h of [.78,.95])tube([[x+s*.245,h,z+1.259],[x+s*.245,h,z+1.286]],.012,bronzed,11,10)
+   }
+   if(z===4||x>1&&z===-4){
+    const a=x+.17,b=z-.226;disk(a,.924,b,[[.059,0],[.072,.163],[.073,.177],[.066,.182],[.058,.168],[.047,.017]],patina,11);
+    for(let j=0;j<6;j++){
+     let r=j*2.4;const e=Math.cos(r),f=Math.sin(r);
+     tube([[a+.019*e,1.021,b+.019*f],[a+.065*e,1.196+.037*Math.sin(r*2),b+.065*f]],.008,j%2?bronzed:coal,3)
+    }
+   }
+   if(z!==0)for(let i=0;i<8;i++)tube(curve(7,t=>[x-.659+.024*Math.cos(t*tau),.953+.016*Math.sin(t*tau),z-.22+i*.044]),.0022,zinc,11,4);
+  }
+  for(const [x,z] of [locker,secondLocker,...moreLockers]){
+   const a=x+(x>0?-.529:.529);
+   for(const s of [-1,1]){
+    const b=z+s*.466;
+    tube([[a,1.41,b],[a+(x>0?-.053:.053),1.38,b],[a+(x>0?-.053:.053),1.19,b],[a,1.16,b]],.014,bronzed);
+    for(let j=0;j<3;j++)tube([[a, .23+j*.083,b-.165],[a,.23+j*.083,b+.165]],.012,patina)
+   }
+  }
+  // Curtain hems and angled pipework cast a distinct silhouette against the windows.
+  for(const z of [-4,-1,2,5]){
+   tube([[-5.46,3.01,z-1.1],[-5.46,3.01,z+1.1]],.021,bronzed);
+   for(const s of [-1,1])grid(group([-5,1,z]),10,20,(u,v)=>{
+    const a=20*v+u*.9+z,drop=(z===2?2.13:1.78)+.046*Math.sin(a*1.25);
+    const p=[-5.462+.059*Math.sin(a)+.121*u*u,3.01-drop*u,z+s*(1.01-v*(.274+.144*u)+.08*Math.sin(3.14*u))];
+    return [p,unit([1,.07*u,s*3.2*Math.cos(a)]),mul(silk,.68+.34*Math.sin(a))]
+   },silk,12);
+   for(const j of [-1,1])tube([[-4.71,3.171,z+.083*j],[-3.29,3.171,z+.083*j]],.035,j>0?steel:patina,11)
+  }
+  for(const x of [-4.92,-4.79])tube([[x,3.32,6.9],[x,3.32,-5.78],[x+.048,3.28,-5.89],[x+.111,3.17,-5.94],[x+.146,2.84,-5.94]],.033,zinc);
+  for(const [x,y,z,len] of [[0,3.76,12.11,2.1],[-3.39,3.09,1.83,2.45],[1.62,3.57,-2,2.96],[0,7.47,-7.07,2.27],[12,4.21,-6.44,3.42]]){
+   tube(curve(27,t=>[x+(t-.5)*len,y-.44*Math.sin(t*Math.PI)-.085*Math.sin(2*t*Math.PI),z+.067*Math.sin(t*5)]),.014,coal)
+  }
+  // Glass reading lamps with spun shades, socket clips and brass beads.
+  for(const z of [-3.67,-6.42,-9.41,-12.83])for(const x of [9.24,12,14.76]){
+   disk(x,3.152,z,[[.348,0],[.355,.02],[.302,.156],[.214,.223],[.085,.255],[.054,.337]],enamelGreen,11);
+   disk(x,3.152,z,[[.341,-.015],[.351,.003],[.346,.031]],bronzed,11)
+  }
+  for(const z of [-4.22,-9.04])for(const x of [8.16,10.42,13.58,15.84]){
+   for(const s of [-1,1])for(let j=0;j<7;j++){
+    const y=.32+j*.46;
+    tube([[x+s*.39,y,z-1.238],[x+s*.39,y,z+1.238]],.007,bronzed,11,4)
+   }
+  }
+  for(const x of [-3.32,3.32])for(const z of [10.34,14.1]){
+   disk(x,.008,z,[[.49,0],[.49,.065],[.447,.109],[.438,.14],[.423,.18],[.413,.39]],patina,11);
+   disk(x,.018,z,[[.452,.103],[.455,.13],[.431,.16]],bronzed,11)
+  }
+  for(const s of [-1,1]){
+   const x=12+s*5.49-s*.48;
+   for(let j=0;j<12;j++)for(const q of [-1,1])tube(curve(5,t=>{const a=(j+t*.97*q)*tau/12,r=.322-t*.122;return [x+r*Math.cos(a),2.874-.42*t,2.45+r*Math.sin(a)]}),.005,lace,8,4)
+  }
+ }
+ return {sculpt,detail}
+}
+
+
 function sweepProfile(axis,steps){
  const pts=[],u=(axis+1)%3,v=(axis+2)%3;
  function strip(side,angle){
@@ -5360,7 +5500,7 @@ const movableOutline=outlines[2][0];
 let bootStage;function* init(){loadStep(1,"准备光影");yield;
  gl=canvas.getContext('webgl',{alpha:false,antialias:true,powerPreference:'high-performance'});
  if(!gl)throw Error('浏览器未启用 WebGL');
- const vs="precision highp float;\nattribute vec3 p,n,paint;\nattribute float surface;\nuniform mat3 pose;\nuniform vec3 pos,sz,eye,color;\nuniform vec2 angle;\nuniform float aspect,focus,mode,inversion;\nuniform bool fixedMesh;\nvarying vec3 norm,world,local,tint;\nvarying float mat;\nvoid main(){\n local=p;\n if(fixedMesh){world=p;norm=n;tint=paint;mat=surface;}\n else if(dot(n,n)>2.){float r=min(.01,.49*min(min(sz.x,sz.y),sz.z));norm=pose*n*.5;vec3 pt=p*(sz-2.*r)+r*n*.5;world=pos+pose*pt;local=pt/sz;tint=color;mat=mode;}else{world=pos+pose*(p*sz);norm=pose*normalize(n/sz);tint=color;mat=mode;}\n if(mat>19.5){world.y+=(1.-inversion)*32.;mat-=20.;}vec3 v=world-eye;\n float a=angle.x,b=angle.y,side=v.x*cos(a)+v.z*sin(a),depth=v.x*sin(a)-v.z*cos(a);\n float up=v.y*cos(b)-depth*sin(b);depth=depth*cos(b)+v.y*sin(b);\n gl_Position=vec4(side*focus/aspect,up*focus,depth*1.0015-.074,depth);\n}\n",fs="precision highp float;\nuniform vec3 eye,aim,lantern,prize,watchA,watchB;uniform vec2 burst;uniform vec4 faulty;uniform float haze;\nuniform float pulse,flash,rescue,face,tm,rift,red,quality,inversion;\nuniform sampler2D poster,grain,baked;\nvarying vec3 norm,world,local,tint;\nvarying float mat;\nfloat footprint(vec3 p,vec3 g){  vec2 dir=normalize(g.xz-eye.xz+vec2(.0001)),r=p.xz-g.xz;  float s=clamp(dot(dir,r),0.,2.45);  float width=length(r-dir*s);  return 1.-(1.-smoothstep(.045,.41,abs(p.y-g.y)))*(.34/(1.+dot(r,r)*9.)+.38*flash*(1.-smoothstep(.03,.38+.13*s,width))*(1.-smoothstep(.8,2.45,s))*smoothstep(.5,.95,dot(aim.xz,dir))); }float sq(float x){return x*x;}\nfloat glint(vec3 v){return 1./(1.+dot(v,v));}\nfloat frame(float x,float size,float edge){return 1.-smoothstep(size-edge,size+edge,abs(x));}\nvoid main(){\n vec3 N=normalize(norm),P=world,V=eye-P;\n float d=length(V);V/=max(.001,d);\n bool high=P.y>3.96;\n float y=high?P.y-4.:P.y;\n vec2 uv=abs(N.y)>.56?P.xz:abs(N.x)>.55?P.zy:P.xy;\n vec4 dust=texture2D(grain,uv*.37);\n vec3 base=tint;float rim=1.-max(abs(N.x),max(abs(N.y),abs(N.z)));base+=vec3(.16,.149,.128)*smoothstep(.006,.15,rim)*pow(max(dot(N,normalize(V+vec3(.23,1.,.18))),0.),5.);\n float noise=dust.r-.5,stain=dust.g-.5;\n if(face>0.){\n  float u=face<1.5?local.x:(face<2.5?-local.z:local.z);\n  base=texture2D(poster,vec2(.5+u,.5-local.y)).rgb;\n }\n if(mat>8.5&&mat<9.5){gl_FragColor=vec4(base,1.);return;}\n if(N.y>.55&&mat<8.5)base*=footprint(P,watchA)*footprint(P,watchB);  if(burst.x>.001&&P.z>20.)base+=vec3(1.,.353,.095)*glint((P-vec3(13.,.5,29.35))*.72)*burst.x;  if(burst.y>.001)base+=vec3(.62,.29,.067)*burst.y/(1.+d*d*.27);  float floorTile=step(.5,mat)*(1.-step(1.5,mat));\n float wall=step(1.5,mat)*(1.-step(2.5,mat));\n float wood=step(2.5,mat)*(1.-step(3.5,mat));\n float pane=step(3.5,mat)*(1.-step(4.5,mat));\n float fixture=step(4.5,mat)*(1.-step(5.5,mat));\n float skin=step(5.5,mat)*(1.-step(6.5,mat));\n float brass=step(6.5,mat)*(1.-step(7.5,mat));\n float leaf=step(7.5,mat)*(1.-step(8.5,mat));\n float nd=max(dot(N,V),0.);\n float level=clamp(y*.32,0.,1.);\n float ao=1.;\n if(floorTile>.5){\n  vec2 g=abs(fract(uv/.83)-.5);\n  float lines=smoothstep(.48,.5,max(g.x,g.y));\n  base=vec3(.32,.361,.372)*(.82+stain*.95+noise*.35+texture2D(grain,floor(uv/.83)*.072).b*.29-lines*.55);\n  ao=texture2D(baked,vec2((P.x+6.)/24.+(high?.5:0.),(P.z+15.)/44.)).r;\n  ao*=1.-.69*glint(vec3((P.xz-lantern.xz)*3.,(P.y-lantern.y+.5)*3.));\n  vec2 shadowDir=normalize(lantern.xz-eye.xz+vec2(.0001));vec2 castDelta=P.xz-lantern.xz;float ahead=clamp(dot(shadowDir,castDelta),0.,2.9);float shape=length(castDelta-shadowDir*ahead);ao*=1.-.64*flash*(1.-smoothstep(.09,.52+ahead*.14,shape))*(1.-smoothstep(1.1,3.,ahead))*(1.-smoothstep(.12,.54,abs(P.y-lantern.y+.52)))*smoothstep(.55,.93,dot(aim.xz,shadowDir));ao*=1.-.91*glint(vec3((P.xz-vec2(5.,-9.82))*vec2(1.78,2.),P.y*2.));\n }else if(wall>.5){\n  float flake=smoothstep(.14,.24,stain+noise*.1+max(0.,.45-y)*.32);\n  base*=1.+noise*.42+stain*.73-max(0.,.35-dust.g)*.54;\n  base=mix(base,vec3(.22,.19,.15),flake*.68);\n  ao*=.56+.44*smoothstep(0.,.8,min(y,3.85-y));\n }else if(wood>.5){\n  float grainWood=texture2D(grain,uv*vec2(.17,1.8)).g;base*=.83+.075*sin(uv.y*245.+grainWood*7.)+stain*.28+noise*.14+.23*grainWood;\n }else if(skin<.5)base*=.98+noise*.22+stain*.26;\n float side=high?5.7-P.x:P.x+5.7;\n float zone=high?smoothstep(1.1,2.,P.x):1.-smoothstep(-2.42,-1.83,P.x);\n float slant=mod(P.z+1.+side*.54+y*.38+1.5,3.)-1.5;\n float spill=zone*frame(slant,1.01,.12)*(1.-frame(slant,.042,.04))*(1.-frame(side-y*1.52-1.71,.066,.057));\n vec3 lampDelta=(P-faulty.xyz)*vec3(.38,.215,.54);  float current=1.-faulty.w*(1.-smoothstep(.19,1.16,length(lampDelta)));  float dim=.84;  float patch=texture2D(grain,P.xz*.057).g;  float ceilingGlow=1.-smoothstep(0.,.6,abs(y-3.5));\n float cone=dot(-V,aim)+noise*.001;\n float mask=.079*smoothstep(.76,.965,cone)+.34*smoothstep(.917,.984,cone)+.58*smoothstep(.968,1.,cone);\n float beam=flash*mask*(.23+.78*nd)/(1.+d*.18+d*d*.035);\n // Local lighting for the three connected spaces in the south wing.\n if(mat>9.5 && mat<10.5){\n  vec3 ray=-V;\n  float a=clamp(ray.y*1.85,0.,1.);\n  vec3 sky=mix(vec3(.22,.206,.217),vec3(.075,.134,.197),smoothstep(0.,.53,a));\n  sky=mix(sky,vec3(.016,.04,.085),smoothstep(.39,1.,a));\n  vec2 cloud=ray.xz/(.12+max(ray.y,.01))*.092;\n  float cl=texture2D(grain,cloud+vec2(.002*tm,0.)).g*.73+texture2D(grain,cloud*2.29).g*.27;\n  sky+=vec3(.185,.164,.154)*(cl-.52)*smoothstep(.02,.29,a);\n  float sun=length(ray-normalize(vec3(.312,.291,1.)));\n  sky+=vec3(1.,.725,.47)*(.72*(1.-smoothstep(.041,.044,sun))+.47*glint(vec3(sun*8.6)));\n  float row=texture2D(grain,vec2(floor(atan(ray.z,ray.x)*42.)*.015,.78)).g;\n  sky=mix(vec3(.041,.071,.107),sky,smoothstep(.06,.074,ray.y-.068*row));\n  gl_FragColor=vec4(mix(sky,sky*vec3(1.06,.54,.49),inversion*.8),1.);return;\n }\n if(P.z>7.01){\n  float court=smoothstep(16.68,17.26,P.z),studio=smoothstep(5.92,6.19,P.x);\n  vec3 lobbyL=vec3(.10,.21,.239)+vec3(.214,.402,.417)*smoothstep(1.6,5.,P.y);\n  float slats=mod(P.z+.44*P.y-.32*P.x,1.43);\n  float shaft=smoothstep(.07,.18,slats)*(1.-smoothstep(1.04,1.14,slats));\n  lobbyL+=vec3(.192,.275,.273)*shaft*frame(P.x-.54*(4.6-P.y),2.88,.4);\n  lobbyL+=vec3(.997,.708,.366)*glint((P-vec3(0.,2.76,10.99))*vec3(.33,.68,1.3));\n  lobbyL+=vec3(.72,.464,.244)*glint(vec3((abs(P.x)-3.32)*1.13,P.y-3.11,(abs(P.z-12.22)-1.88)*1.16));\n  vec3 radioL=vec3(.126,.084,.086)+vec3(.174,.298,.387)*glint((P-vec3(9.5,2.,7.61))*vec3(.49,.76,.76));\n  radioL+=vec3(1.07,.473,.172)*glint((P-vec3(9.6,2.34,10.14))*vec3(.55,.72,.788));\n  radioL+=vec3(.836,.113,.048)*(.71+.24*sin(tm*3.))*glint((P-vec3(9.5,2.8,7.92))*.9);\n  radioL+=vec3(.174,.396,.501)*glint((P-vec3(8.13,1.48,15.28))*.83);\n  float distPole=length((P.xz-vec2(7.,30.24))*vec2(.5,1.));\n  vec3 sunrise=vec3(.684,.453,.312);\n  vec3 outside=vec3(.251,.372,.504)+vec3(.25,.25,.24)*max(0.,N.y);\n  outside+=sunrise*max(dot(N,normalize(vec3(.31,.31,1.))),0.)*.77;\n  outside+=vec3(.99,.485,.132)/(1.+.318*distPole*distPole);\n  outside=mix(outside,outside*vec3(1.05,.457,.406),inversion*.87);\n  if(floorTile>.5){\n   float check=mod(floor(P.x/.83)+floor(P.z/.83),2.);\n   base*=mix(vec3(.7,.875,.842)+check*.12,vec3(.383,.254,.202),studio);\n   ao=texture2D(baked,vec2((P.x+6.)/24.,.5+(P.z-7.)/58.)).r;\n   ao*=1.-.75*glint(vec3((P.xz-lantern.xz)*3.,0.));\n  }\n  float slot=frame(mod(P.z-10.505,3.2)-1.6,.47,.71)*frame(P.x,.99,1.09);  vec3 wallWash=vec3(.11,.235,.24)*slot*max(N.y,0.);  vec3 downLight=vec3(.73,.476,.222)*frame(P.x,2.03,.46)*glint(vec3(0.,(P.y-2.66)*1.02,(P.z-10.58)*2.54));  float lampPool=glint(vec3((abs(P.x-6.)-10.52)*.37,0.,(abs(P.z-25.9)-5.87)*.34));  vec3 lighting=mix(mix((lobbyL*.25+wallWash)*current+downLight,radioL*.47,studio),outside*(.26+lampPool*.53)+vec3(.27,.18,.085)*glint(vec3(distPole,0.,0.)),court);  if(abs(P.x-13.)<2.4&&P.z>27.&&P.z<31.)lighting+=vec3(.46,.285,.18)*step(.001,burst.x);\n  float alcove=1.-.51*(1.-smoothstep(0.,.24,P.y))*(1.-abs(N.y));\n  vec3 col=base*(lighting*mix(.64,1.,dim)+vec3(1.,.935,.81)*beam*.86+vec3(1.,.52,.23)*glint((P-lantern)*1.79))*ao*alcove;\n  if(P.y<.065&&N.y>.58){\n   float damp=clamp(.39+1.63*stain+.32*noise,.06,.93);\n   float sheen=pow(1.-nd,2.);\n   float lines=frame(mod(P.z+stain*.41,.8)-.4,.27,.19);\n   vec3 sheenTint=mix(mix(vec3(.32,.618,.63)*shaft,vec3(.93,.36,.14),studio),mix(vec3(.37,.563,.75),sunrise,lines),court);\n   col+=damp*sheen*sheenTint*ao*.43*current;\n   col+=court*vec3(.67,.348,.155)*frame(P.x-7.+stain*1.52,1.98,1.28)*damp*lines;\n   if(P.z>17.)col*=1.-.6*glint(vec3((P.xz-lantern.xz)*2.6,0.));\n  }\n  if(fixture>.5)col=base*(.19+.46*pulse)*current;\n  if(leaf>.5)col+=base*.092;\n  if(brass>.5)col+=base*.4;\n  vec3 mist=mix(vec3(.038,.071,.078),vec3(.059,.038,.035),studio);\n  mist=mix(mist,mix(vec3(.09,.14,.204),vec3(.285,.094,.073),inversion),court);\n  float fog=1.-exp(-d*mix(.033,.046,court)*(.78+.9*haze));\n  col=mix(col,mist,fog);\n  if(P.z>17.&&P.y>4.)col+=vec3(.06,.033,.017)*fog;\n  float filmGrain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00583))))-.5;\n  gl_FragColor=vec4(col+.022*filmGrain,1.);return;\n }\nif(P.x>6.01&&P.z<=7.01){vec3 tL=vec3(.093,.126,.167);float eastHall=1.-smoothstep(-2.32,-1.94,P.z);vec3 source=vec3(mod(P.x-10.5,3.)-1.5,P.y-3.,mod(P.z+1.9,3.)-1.5);tL+=mix(vec3(.77,.36,.121),vec3(.27,.629,.45),eastHall)*glint(source*.66);tL+=vec3(.21,.432,.65)*smoothstep(10.,18.,P.x)*(1.-eastHall);if(P.y<.07){  vec2 bd=P.xz-vec2(11.86,2.45);tL*=1.-.59/(1.+dot(bd,bd)*21.);  float stripe=frame(mod(P.z+.34*P.x,1.9)-.95,.62,.16);  float polish=pow(1.-abs(dot(N,V)),2.);  tL+=vec3(.24,.37,.43)*stripe*polish*(1.-eastHall);  float shelf=abs(mod(P.x-7.03,2.26)-1.13);  tL*=1.-.75*(1.-smoothstep(.33,.86,shelf))*eastHall*frame(mod(P.z+6.63,4.82)-2.41,1.32,.42);  }  vec3 eastColor=base*(tL*(.24+.31*glint(source*.48))*current+vec3(1.,.86,.71)*beam);if(fixture>.5||brass>.5)eastColor=base*.73*current;gl_FragColor=vec4(mix(eastColor,vec3(.024,.049,.069),1.-exp(-d*.042*(.78+.9*haze))),1.);return;}float lane=high?min(abs(P.x),abs(abs(P.x)-3.7)):min(abs(P.x+4.),min(abs(P.x),abs(P.x-3.4)));\n float rz=mod(P.z+2.5,3.)-1.5;\n vec3 L=vec3(-lane,3.6-y,-rz);\n float pool=(.45+.55*max(dot(N,normalize(L)),0.))*pulse*glint(L*vec3(.81,.43,.71));\n float danger=red*glint(vec3((P.x+3.6)*.51,(y-2.)*.61,(P.z+6.7)*.44));\n vec3 cold=vec3(.38,.69,.84);\n vec3 ambient=vec3(.034,.048,.066)+vec3(.37,.54,.51)*pool*current*(.29+.67*frame(rz,.47,.79));\n ambient+=cold*zone*(.044+.431*spill)*(.5+.5*max(N.y,0.));\n vec3 lampGlow=vec3(1.,.41,.14)*glint((P-lantern)*1.75);\n float warmth=glint(vec3((P.x-1.65)*.72,(P.y-2.7)*.72,(P.z+8.36)*.92));\n ambient+=vec3(.94,.34,.106)*warmth+lampGlow*.75+vec3(1.6,.18,.08)*danger;\n ambient+=vec3(1.,.66,.18)*glint((P-prize)*3.25);\n vec3 rgb=base*(ambient*dim+vec3(1.,.944,.815)*beam)*ao;\n if(floorTile>.5){\n  float wet=clamp(.44+stain*1.9+noise*.29,.09,.95);\n  vec3 mirror=P+reflect(-V,N)*(3.66/max(.08,V.y));\n  float spec=frame(mod(mirror.z+2.5+.26*stain,3.)-1.5,.19,.32)*frame(mirror.x-(high?0.:-4.),.72,.35);\n  float reflection=zone*frame(mod(P.z+1.+side*.61+stain*.37+1.5,3.)-1.5,.89,.24);\n  rgb+=ao*wet*(.2+.8*pow(1.-nd,2.))*(vec3(.36,.57,.62)*spec*pulse*.61*current+cold*reflection*.28+vec3(1.,.25,.1)*danger*.7);\n }\n if(pane>.5){\n  vec2 glass=P.zy;\n  vec2 sky=glass+V.zy*1.45;\n  float block=texture2D(grain,vec2(floor(sky.x*1.4)*.041,.1)).b;\n  float skyline=smoothstep(1.0,1.06,mod(sky.y,4.)-block*.68);\n  float lit=step(.79,texture2D(grain,floor(sky*vec2(7.,6.))*.067).b)*frame(fract(sky.x*7.)-.5,.24,.01)*frame(fract(sky.y*6.)-.5,.19,.01);\n  vec2 rain=vec2(glass.x*1.5+glass.y*.15,glass.y*.113+tm*.103);\n  float rainDrop=smoothstep(.77,.95,texture2D(grain,rain).b);\n  rgb=vec3(.028,.067,.102)+skyline*vec3(.124,.192,.22)+lit*(1.-skyline)*vec3(.82,.57,.28)+rainDrop*vec3(.45,.62,.68)+stain*.31+beam*.16;\n }\n if(fixture>.5)rgb=base*(.25+.4*pulse)*current;\n if(brass>.5)rgb=base*(.98+.35*nd+.13*sin(tm*3.));\n if(leaf>.5)rgb+=base*.30;\n float depthVeil=1.-exp(-.035*d);\n vec3 air=mix(vec3(.02,.045,.065),vec3(.103,.029,.016),danger);\n rgb=mix(rgb,air,depthVeil);\n rgb+=zone*vec3(.052,.11,.139)*spill*depthVeil*.73;\n if(rift>.01){\n  float aura=glint(vec3((P.x-1.65)*.56,(P.y-1.9)*.66,(P.z+12.)*.28));\n  rgb=mix(rgb,rgb*.27+vec3(.97,.18,.032)*aura*(.42+N.y*.19+stain)+vec3(.45,.18,.09)*leaf,rift);\n }\n if(rescue>.01){\n  float rim=pow(1.-nd,2.);\n  float bright=max(.0,dot(N,normalize(vec3(-.7,1.,-.45))));\n  vec3 sunny=base*(.53+.59*bright+.15*nd)+rim*vec3(.44,.205,.074);\n  if(skin>.5){\n   sunny+=pow(max(0.,dot(N,normalize(V+vec3(-.54,.95,-.5)))),36.)*.23;\n   sunny*=.86+.14*smoothstep(.05,1.,P.y);\n  }\n  float pool2=glint((P-vec3(5.,1.,-9.82))*.77);\n  if(floorTile>.5){\n   ao*=1.-.83*glint(vec3((P.xz-vec2(4.68,-10.64))*vec2(6.,4.3),0.));\n   ao*=1.-.86*glint(vec3((P.xz-vec2(4.44,-10.))*vec2(3.8,4.5),0.));\n   ao*=1.-.86*glint(vec3((P.xz-vec2(4.44,-9.44))*vec2(3.8,4.5),0.));\n  }\n  rgb=mix(rgb,mix((rgb*.56+vec3(.53,.234,.09)*pool2)*ao,sunny,skin),rescue);\n }\n float grainFilm=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00583))))-.5;\n gl_FragColor=vec4(mix(rgb,vec3(.073,.115,.126),haze*(1.-exp(-.044*d)))+.021*grainFilm,1.);\n}\n";
+ const vs="precision highp float;\nattribute vec3 p,n,paint;\nattribute float surface;\nuniform mat3 pose;\nuniform vec3 pos,sz,eye,color;\nuniform vec2 angle;\nuniform float aspect,focus,mode,inversion;\nuniform bool fixedMesh;\nvarying vec3 norm,world,local,tint;\nvarying float mat;\nvoid main(){\n local=p;\n if(fixedMesh){world=p;norm=n;tint=paint;mat=surface;}\n else if(dot(n,n)>2.){float r=min(.01,.49*min(min(sz.x,sz.y),sz.z));norm=pose*n*.5;vec3 pt=p*(sz-2.*r)+r*n*.5;world=pos+pose*pt;local=pt/sz;tint=color;mat=mode;}else{world=pos+pose*(p*sz);norm=pose*normalize(n/sz);tint=color;mat=mode;}\n if(mat>19.5){world.y+=(1.-inversion)*32.;mat-=20.;}vec3 v=world-eye;\n float a=angle.x,b=angle.y,side=v.x*cos(a)+v.z*sin(a),depth=v.x*sin(a)-v.z*cos(a);\n float up=v.y*cos(b)-depth*sin(b);depth=depth*cos(b)+v.y*sin(b);\n gl_Position=vec4(side*focus/aspect,up*focus,depth*1.0015-.074,depth);\n}\n",fs="precision highp float;\nuniform vec3 eye,aim,lantern,prize,watchA,watchB;uniform vec2 burst;uniform vec4 faulty;uniform float haze;\nuniform float pulse,flash,rescue,face,tm,rift,red,quality,inversion;\nuniform sampler2D poster,grain,baked;\nvarying vec3 norm,world,local,tint;\nvarying float mat;\nfloat footprint(vec3 p,vec3 g){  vec2 dir=normalize(g.xz-eye.xz+vec2(.0001)),r=p.xz-g.xz;  float s=clamp(dot(dir,r),0.,2.45);  float width=length(r-dir*s);  return 1.-(1.-smoothstep(.045,.41,abs(p.y-g.y)))*(.34/(1.+dot(r,r)*9.)+.38*flash*(1.-smoothstep(.03,.38+.13*s,width))*(1.-smoothstep(.8,2.45,s))*smoothstep(.5,.95,dot(aim.xz,dir))); }float sq(float x){return x*x;}\nfloat glint(vec3 v){return 1./(1.+dot(v,v));}\nfloat frame(float x,float size,float edge){return 1.-smoothstep(size-edge,size+edge,abs(x));}\nvoid main(){\n vec3 N=normalize(norm),P=world,V=eye-P;\n float d=length(V);V/=max(.001,d);\n bool high=P.y>3.96;\n float y=high?P.y-4.:P.y;\n vec2 uv=abs(N.y)>.56?P.xz:abs(N.x)>.55?P.zy:P.xy;\n vec4 dust=texture2D(grain,uv*.37);\n vec3 base=tint;float rim=1.-max(abs(N.x),max(abs(N.y),abs(N.z)));base+=vec3(.16,.149,.128)*smoothstep(.006,.15,rim)*pow(max(dot(N,normalize(V+vec3(.23,1.,.18))),0.),5.);\n float noise=dust.r-.5,stain=dust.g-.5;\n if(face>0.){\n  float u=face<1.5?local.x:(face<2.5?-local.z:local.z);\n  base=texture2D(poster,vec2(.5+u,.5-local.y)).rgb;\n }\n if(mat>8.5&&mat<9.5){gl_FragColor=vec4(base,1.);return;}\n if(N.y>.55&&mat<8.5)base*=footprint(P,watchA)*footprint(P,watchB);  if(burst.x>.001&&P.z>20.)base+=vec3(1.,.353,.095)*glint((P-vec3(13.,.5,29.35))*.72)*burst.x;  if(burst.y>.001)base+=vec3(.62,.29,.067)*burst.y/(1.+d*d*.27);  float floorTile=step(.5,mat)*(1.-step(1.5,mat));\n float wall=step(1.5,mat)*(1.-step(2.5,mat));\n float wood=step(2.5,mat)*(1.-step(3.5,mat));\n float pane=step(3.5,mat)*(1.-step(4.5,mat));\n float fixture=step(4.5,mat)*(1.-step(5.5,mat));\n float skin=step(5.5,mat)*(1.-step(6.5,mat));\n float brass=step(6.5,mat)*(1.-step(7.5,mat));\n float leaf=step(7.5,mat)*(1.-step(8.5,mat));\n float nd=max(dot(N,V),0.);\n float level=clamp(y*.32,0.,1.);\n float ao=1.;\n if(floorTile>.5){\n  vec2 g=abs(fract(uv/.83)-.5);\n  float lines=smoothstep(.48,.5,max(g.x,g.y));\n  base=vec3(.32,.361,.372)*(.82+stain*.95+noise*.35+texture2D(grain,floor(uv/.83)*.072).b*.29-lines*.55);\n  ao=texture2D(baked,vec2((P.x+6.)/24.+(high?.5:0.),(P.z+15.)/44.)).r;\n  ao*=1.-.69*glint(vec3((P.xz-lantern.xz)*3.,(P.y-lantern.y+.5)*3.));\n  vec2 shadowDir=normalize(lantern.xz-eye.xz+vec2(.0001));vec2 castDelta=P.xz-lantern.xz;float ahead=clamp(dot(shadowDir,castDelta),0.,2.9);float shape=length(castDelta-shadowDir*ahead);ao*=1.-.64*flash*(1.-smoothstep(.09,.52+ahead*.14,shape))*(1.-smoothstep(1.1,3.,ahead))*(1.-smoothstep(.12,.54,abs(P.y-lantern.y+.52)))*smoothstep(.55,.93,dot(aim.xz,shadowDir));ao*=1.-.91*glint(vec3((P.xz-vec2(5.,-9.82))*vec2(1.78,2.),P.y*2.));\n }else if(wall>.5){\n  float flake=smoothstep(.14,.24,stain+noise*.1+max(0.,.45-y)*.32);\n  base*=1.+noise*.42+stain*.73-max(0.,.35-dust.g)*.54;\n  base=mix(base,vec3(.22,.19,.15),flake*.68);\n  ao*=.56+.44*smoothstep(0.,.8,min(y,3.85-y));\n }else if(wood>.5){\n  float grainWood=texture2D(grain,uv*vec2(.17,1.8)).g;base*=.83+.075*sin(uv.y*245.+grainWood*7.)+stain*.28+noise*.14+.23*grainWood;\n }else if(skin<.5)base*=.98+noise*.22+stain*.26;\n float metal=step(10.5,mat)*(1.-step(11.5,mat));  float cloth=step(11.5,mat)*(1.-step(12.5,mat));  if(metal>.5){   vec2 brushed=vec2(uv.x*2.6,uv.y*31.);   float nick=texture2D(grain,brushed).g;   base*=.74+.41*nick+.29*stain;   base+=vec3(.15,.11,.059)*smoothstep(.22,.33,stain);  }  if(cloth>.5){   float weave=.55+.45*cos(uv.x*116.)*sin(uv.y*161.);   base*=.96+.14*weave;  }  if(wood>.5){   vec2 U=vec2(uv.x*.34,uv.y*4.17);   float fibers=texture2D(grain,U+stain*.081).b;   base*=.98+.148*sin(U.y*67.+fibers*6.+2.*sin(uv.x*7.))+.22*fibers;  }  float side=high?5.7-P.x:P.x+5.7;\n float zone=high?smoothstep(1.1,2.,P.x):1.-smoothstep(-2.42,-1.83,P.x);\n float slant=mod(P.z+1.+side*.54+y*.38+1.5,3.)-1.5;\n float spill=zone*frame(slant,1.01,.12)*(1.-frame(slant,.042,.04))*(1.-frame(side-y*1.52-1.71,.066,.057));\n vec3 lampDelta=(P-faulty.xyz)*vec3(.38,.215,.54);  float current=1.-faulty.w*(1.-smoothstep(.19,1.16,length(lampDelta)));  float dim=.84;  float shine=pow(max(0.,dot(N,normalize(V+vec3(-.73,.89,.31)))),24.)*current;  float edgeSpec=pow(max(.0,1.-nd),3.);  vec3 glintColor=vec3(.43,.58,.64)*(.08+.81*shine+.31*edgeSpec)*metal+vec3(.098,.114,.121)*edgeSpec*cloth;  glintColor+=vec3(.34,.253,.155)*wood*(.52*shine+.12*edgeSpec)*max(.23,flash);  glintColor+=vec3(.56,.52,.424)*flash*smoothstep(.91,1.,dot(-V,aim))*metal*pow(nd,8.)/(1.+.22*d);  if(metal>.5||cloth>.5)base+=glintColor;\n float cone=dot(-V,aim)+noise*.001;\n float mask=.079*smoothstep(.76,.965,cone)+.34*smoothstep(.917,.984,cone)+.58*smoothstep(.968,1.,cone);\n float beam=flash*mask*(.23+.78*nd)/(1.+d*.18+d*d*.035);\n // Local lighting for the three connected spaces in the south wing.\n if(mat>9.5 && mat<10.5){\n  vec3 ray=-V;\n  float a=clamp(ray.y*1.85,0.,1.);\n  vec3 sky=mix(vec3(.22,.206,.217),vec3(.075,.134,.197),smoothstep(0.,.53,a));\n  sky=mix(sky,vec3(.016,.04,.085),smoothstep(.39,1.,a));\n  vec2 cloud=ray.xz/(.12+max(ray.y,.01))*.092;\n  float cl=texture2D(grain,cloud+vec2(.002*tm,0.)).g*.73+texture2D(grain,cloud*2.29).g*.27;\n  sky+=vec3(.185,.164,.154)*(cl-.52)*smoothstep(.02,.29,a);\n  float sun=length(ray-normalize(vec3(.312,.291,1.)));\n  sky+=vec3(1.,.725,.47)*(.72*(1.-smoothstep(.041,.044,sun))+.47*glint(vec3(sun*8.6)));\n  float row=texture2D(grain,vec2(floor(atan(ray.z,ray.x)*42.)*.015,.78)).g;\n  sky=mix(vec3(.041,.071,.107),sky,smoothstep(.06,.074,ray.y-.068*row));\n  gl_FragColor=vec4(mix(sky,sky*vec3(1.06,.54,.49),inversion*.8),1.);return;\n }\n if(P.z>7.01){\n  float court=smoothstep(16.68,17.26,P.z),studio=smoothstep(5.92,6.19,P.x);\n  vec3 lobbyL=vec3(.10,.21,.239)+vec3(.214,.402,.417)*smoothstep(1.6,5.,P.y);\n  float slats=mod(P.z+.44*P.y-.32*P.x,1.43);\n  float shaft=smoothstep(.07,.18,slats)*(1.-smoothstep(1.04,1.14,slats));\n  lobbyL+=vec3(.192,.275,.273)*shaft*frame(P.x-.54*(4.6-P.y),2.88,.4);\n  lobbyL+=vec3(.997,.708,.366)*glint((P-vec3(0.,2.76,10.99))*vec3(.33,.68,1.3));\n  lobbyL+=vec3(.72,.464,.244)*glint(vec3((abs(P.x)-3.32)*1.13,P.y-3.11,(abs(P.z-12.22)-1.88)*1.16));\n  vec3 radioL=vec3(.126,.084,.086)+vec3(.174,.298,.387)*glint((P-vec3(9.5,2.,7.61))*vec3(.49,.76,.76));\n  radioL+=vec3(1.07,.473,.172)*glint((P-vec3(9.6,2.34,10.14))*vec3(.55,.72,.788));\n  radioL+=vec3(.836,.113,.048)*(.71+.24*sin(tm*3.))*glint((P-vec3(9.5,2.8,7.92))*.9);\n  radioL+=vec3(.174,.396,.501)*glint((P-vec3(8.13,1.48,15.28))*.83);\n  float distPole=length((P.xz-vec2(7.,30.24))*vec2(.5,1.));\n  vec3 sunrise=vec3(.684,.453,.312);\n  vec3 outside=vec3(.251,.372,.504)+vec3(.25,.25,.24)*max(0.,N.y);\n  outside+=sunrise*max(dot(N,normalize(vec3(.31,.31,1.))),0.)*.77;\n  outside+=vec3(.99,.485,.132)/(1.+.318*distPole*distPole);\n  outside=mix(outside,outside*vec3(1.05,.457,.406),inversion*.87);\n  if(floorTile>.5){\n   float check=mod(floor(P.x/.83)+floor(P.z/.83),2.);\n   base*=mix(vec3(.7,.875,.842)+check*.12,vec3(.383,.254,.202),studio);\n   ao=texture2D(baked,vec2((P.x+6.)/24.,.5+(P.z-7.)/58.)).r;\n   ao*=1.-.75*glint(vec3((P.xz-lantern.xz)*3.,0.));\n  }\n  float slot=frame(mod(P.z-10.505,3.2)-1.6,.47,.71)*frame(P.x,.99,1.09);  vec3 wallWash=vec3(.11,.235,.24)*slot*max(N.y,0.);  vec3 downLight=vec3(.73,.476,.222)*frame(P.x,2.03,.46)*glint(vec3(0.,(P.y-2.66)*1.02,(P.z-10.58)*2.54));  float lampPool=glint(vec3((abs(P.x-6.)-10.52)*.37,0.,(abs(P.z-25.9)-5.87)*.34));  vec3 lighting=mix(mix((lobbyL*.25+wallWash)*current+downLight,radioL*.47,studio),outside*(.26+lampPool*.53)+vec3(.27,.18,.085)*glint(vec3(distPole,0.,0.)),court);  if(abs(P.x-13.)<2.4&&P.z>27.&&P.z<31.)lighting+=vec3(.46,.285,.18)*step(.001,burst.x);\n  float alcove=1.-.51*(1.-smoothstep(0.,.24,P.y))*(1.-abs(N.y));\n  vec3 col=glintColor*.76+base*(lighting*mix(.64,1.,dim)+vec3(1.,.935,.81)*beam*.86+vec3(1.,.52,.23)*glint((P-lantern)*1.79))*ao*alcove;\n  if(P.y<.065&&N.y>.58){\n   float damp=clamp(.39+1.63*stain+.32*noise,.06,.93);\n   float sheen=pow(1.-nd,2.);\n   float lines=frame(mod(P.z+stain*.41,.8)-.4,.27,.19);\n   vec3 sheenTint=mix(mix(vec3(.32,.618,.63)*shaft,vec3(.93,.36,.14),studio),mix(vec3(.37,.563,.75),sunrise,lines),court);\n   col+=damp*sheen*sheenTint*ao*.43*current;\n   col+=court*vec3(.67,.348,.155)*frame(P.x-7.+stain*1.52,1.98,1.28)*damp*lines;\n   if(P.z>17.)col*=1.-.6*glint(vec3((P.xz-lantern.xz)*2.6,0.));\n  }\n  if(fixture>.5)col=base*(.19+.46*pulse)*current;\n  if(leaf>.5)col+=base*.092;\n  if(brass>.5)col+=base*.4;\n  vec3 mist=mix(vec3(.038,.071,.078),vec3(.059,.038,.035),studio);\n  mist=mix(mist,mix(vec3(.09,.14,.204),vec3(.285,.094,.073),inversion),court);\n  float fog=1.-exp(-d*mix(.033,.046,court)*(.78+.9*haze));\n  col=mix(col,mist,fog);\n  if(P.z>17.&&P.y>4.)col+=vec3(.06,.033,.017)*fog;\n  float filmGrain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00583))))-.5;\n  gl_FragColor=vec4(col+.022*filmGrain,1.);return;\n }\nif(P.x>6.01&&P.z<=7.01){vec3 tL=vec3(.093,.126,.167);float eastHall=1.-smoothstep(-2.32,-1.94,P.z);vec3 source=vec3(mod(P.x-10.5,3.)-1.5,P.y-3.,mod(P.z+1.9,3.)-1.5);tL+=mix(vec3(.77,.36,.121),vec3(.27,.629,.45),eastHall)*glint(source*.66);tL+=vec3(.21,.432,.65)*smoothstep(10.,18.,P.x)*(1.-eastHall);if(P.y<.07){  vec2 bd=P.xz-vec2(11.86,2.45);tL*=1.-.59/(1.+dot(bd,bd)*21.);  float stripe=frame(mod(P.z+.34*P.x,1.9)-.95,.62,.16);  float polish=pow(1.-abs(dot(N,V)),2.);  tL+=vec3(.24,.37,.43)*stripe*polish*(1.-eastHall);  float shelf=abs(mod(P.x-7.03,2.26)-1.13);  tL*=1.-.75*(1.-smoothstep(.33,.86,shelf))*eastHall*frame(mod(P.z+6.63,4.82)-2.41,1.32,.42);  }  float readingPool=glint(vec3((P.x-12.)*.7,0.,(mod(P.z+1.37,3.1)-1.55)*.71));  tL+=vec3(.18,.37,.32)*eastHall*readingPool*(.27+.73*max(N.y,0.));  vec3 eastColor=glintColor*.74+base*(tL*(.24+.31*glint(source*.48))*current+vec3(1.,.86,.71)*beam);if(fixture>.5||brass>.5)eastColor=base*.73*current;gl_FragColor=vec4(mix(eastColor,vec3(.024,.049,.069),1.-exp(-d*.042*(.78+.9*haze))),1.);return;}float lane=high?min(abs(P.x),abs(abs(P.x)-3.7)):min(abs(P.x+4.),min(abs(P.x),abs(P.x-3.4)));\n float rz=mod(P.z+2.5,3.)-1.5;\n vec3 L=vec3(-lane,3.6-y,-rz);\n float pool=(.45+.55*max(dot(N,normalize(L)),0.))*pulse*glint(L*vec3(.81,.43,.71));\n float danger=red*glint(vec3((P.x+3.6)*.51,(y-2.)*.61,(P.z+6.7)*.44));\n vec3 cold=vec3(.38,.69,.84);\n vec3 ambient=vec3(.034,.048,.066)+vec3(.37,.54,.51)*pool*current*(.29+.67*frame(rz,.47,.79));\n ambient+=cold*zone*(.044+.431*spill)*(.5+.5*max(N.y,0.));\n vec3 lampGlow=vec3(1.,.41,.14)*glint((P-lantern)*1.75);\n float warmth=glint(vec3((P.x-1.65)*.72,(P.y-2.7)*.72,(P.z+8.36)*.92));\n ambient+=vec3(.94,.34,.106)*warmth+lampGlow*.75+vec3(1.6,.18,.08)*danger;\n ambient+=vec3(1.,.66,.18)*glint((P-prize)*3.25);\n float spillX=frame(mod(P.z+.56*P.x+.53*y+2.,4.)-2.,.79,.18);  float shadeX=frame(mod(P.z+.56*P.x+.53*y+.17,.72)-.36,.297,.045);  float edgeLit=spillX*shadeX*frame(P.x-2.,3.79,.31)*max(.0,dot(N,normalize(vec3(.69,.66,.28))));  ambient+=vec3(.148,.274,.347)*edgeLit*current;  ambient+=vec3(.045,.078,.099)*frame(P.x-1.74,3.75,.33)*max(N.y,0.);  vec3 rgb=glintColor*.69+base*(ambient*dim+vec3(1.,.944,.815)*beam)*ao;\n if(floorTile>.5){\n  float wet=clamp(.44+stain*1.9+noise*.29,.09,.95);\n  vec3 mirror=P+reflect(-V,N)*(3.66/max(.08,V.y));\n  float spec=frame(mod(mirror.z+2.5+.26*stain,3.)-1.5,.19,.32)*frame(mirror.x-(high?0.:-4.),.72,.35);\n  float reflection=zone*frame(mod(P.z+1.+side*.61+stain*.37+1.5,3.)-1.5,.89,.24);\n  rgb+=ao*wet*(.2+.8*pow(1.-nd,2.))*(vec3(.36,.57,.62)*spec*pulse*.61*current+cold*reflection*.28+vec3(1.,.25,.1)*danger*.7);\n }\n if(pane>.5){\n  vec2 glass=P.zy;\n  vec2 sky=glass+V.zy*1.45;\n  float block=texture2D(grain,vec2(floor(sky.x*1.4)*.041,.1)).b;\n  float skyline=smoothstep(1.0,1.06,mod(sky.y,4.)-block*.68);\n  float lit=step(.79,texture2D(grain,floor(sky*vec2(7.,6.))*.067).b)*frame(fract(sky.x*7.)-.5,.24,.01)*frame(fract(sky.y*6.)-.5,.19,.01);\n  vec2 rain=vec2(glass.x*1.5+glass.y*.15,glass.y*.113+tm*.103);\n  float rainDrop=smoothstep(.77,.95,texture2D(grain,rain).b);\n  rgb=vec3(.028,.067,.102)+skyline*vec3(.124,.192,.22)+lit*(1.-skyline)*vec3(.82,.57,.28)+rainDrop*vec3(.45,.62,.68)+stain*.31+beam*.16;\n }\n if(fixture>.5)rgb=base*(.25+.4*pulse)*current;\n if(brass>.5)rgb=base*(.98+.35*nd+.13*sin(tm*3.));\n if(leaf>.5)rgb+=base*.30;\n float depthVeil=1.-exp(-.035*d);\n vec3 air=mix(vec3(.02,.045,.065),vec3(.103,.029,.016),danger);\n rgb=mix(rgb,air,depthVeil);\n rgb+=zone*vec3(.052,.11,.139)*spill*depthVeil*.73;\n if(rift>.01){\n  float aura=glint(vec3((P.x-1.65)*.56,(P.y-1.9)*.66,(P.z+12.)*.28));\n  rgb=mix(rgb,rgb*.27+vec3(.97,.18,.032)*aura*(.42+N.y*.19+stain)+vec3(.45,.18,.09)*leaf,rift);\n }\n if(rescue>.01){\n  float rim=pow(1.-nd,2.);\n  float bright=max(.0,dot(N,normalize(vec3(-.7,1.,-.45))));\n  vec3 sunny=base*(.53+.59*bright+.15*nd)+rim*vec3(.44,.205,.074);\n  if(skin>.5){\n   sunny+=pow(max(0.,dot(N,normalize(V+vec3(-.54,.95,-.5)))),36.)*.23;\n   sunny*=.86+.14*smoothstep(.05,1.,P.y);\n  }\n  float pool2=glint((P-vec3(5.,1.,-9.82))*.77);\n  if(floorTile>.5){\n   ao*=1.-.83*glint(vec3((P.xz-vec2(4.68,-10.64))*vec2(6.,4.3),0.));\n   ao*=1.-.86*glint(vec3((P.xz-vec2(4.44,-10.))*vec2(3.8,4.5),0.));\n   ao*=1.-.86*glint(vec3((P.xz-vec2(4.44,-9.44))*vec2(3.8,4.5),0.));\n  }\n  rgb=mix(rgb,mix((rgb*.56+vec3(.53,.234,.09)*pool2)*ao,sunny,skin),rescue);\n }\n float grainFilm=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00583))))-.5;\n gl_FragColor=vec4(mix(rgb,vec3(.073,.115,.126),haze*(1.-exp(-.044*d)))+.021*grainFilm,1.);\n}\n";
  program=gl.createProgram();
  for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
   const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);
@@ -5384,7 +5524,7 @@ let bootStage;function* init(){loadStep(1,"准备光影");yield;
    const norm=[0,y,0];vertex([0,y*.5,0],norm);vertex(circle(a,y*.5),norm);vertex(circle(b,y*.5),norm)
   }
  }
- for(const p of movableOutline)verts.push(...p.slice(0,3),...p.slice(3).map(x=>x*2));loadStep(2,"装配场景");yield;const batches=new Map();
+ for(const p of movableOutline)verts.push(...p.slice(0,3),...p.slice(3).map(x=>x*2));loadStep(2,"装配场景");yield;const batches=new Map(),workshop=makeWorkshop(batches);
  dynamic=[];
  for(const [i,o] of objects.entries()){
   if(o.skip)continue;
@@ -5393,16 +5533,16 @@ let bootStage;function* init(){loadStep(1,"准备光影");yield;
   }
   const zone=zoneOf(o);if(!batches.has(zone))batches.set(zone,[]);
   const baked=batches.get(zone),w=o.w,h=o.h,d=o.d,rad=Math.min(.01,.49*Math.min(w,h,d));
-  const a=Math.cos(o.rot||0),b=Math.sin(o.rot||0);
+  if(workshop.sculpt(o,baked))continue;const a=Math.cos(o.rot||0),b=Math.sin(o.rot||0);
   const axis=w<h&&w<d?0:h<d?1:2;
-  const detailed=i<campusStart&&Math.max(w,h,d)>.2&&Math.min(w,h,d)>.02;
+  const detailed=i<campusStart&&Math.max(w,h,d)>.2&&Math.min(w,h,d)>.02&&Math.max(w,h,d)<3.4;
   for(const [i,j,k,nx,ny,nz] of outlines[axis][+detailed]){
    const x=i*(w-2*rad)+nx*rad,y=j*(h-2*rad)+ny*rad,z=k*(d-2*rad)+nz*rad;
-   baked.push(o.x+x*a+z*b,o.y+y,o.z+z*a-x*b,nx*a+nz*b,ny,nz*a-nx*b,o.col[0],o.col[1],o.col[2],o.mat||0)
+   baked.push(o.x+x*a+z*b,o.y+y,o.z+z*a-x*b,nx*a+nz*b,ny,nz*a-nx*b,o.col[0],o.col[1],o.col[2],o.col===steel||o.col===iron?11:o.mat||0)
   }
  }
  function upload(arr){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(arr),gl.STATIC_DRAW);return b}
- chunks.clear();texPool.clear();buff=upload(verts);
+ workshop.detail();chunks.clear();texPool.clear();buff=upload(verts);
  for(const [key,data] of batches)chunks.set(key,{data:new Float32Array(data),count:data.length/10});
  for(const {o,title} of notices)o.title=title;
  loadStep(3,'生成材质');yield;
@@ -5526,7 +5666,7 @@ const guardStart=objects.length,guardParts=[];
 const oil=[.063,.095,.106],coat=[.106,.169,.171],seam=[.185,.233,.222],bronze=[.59,.372,.14],goldLeaf=[.96,.713,.351],leather=[.037,.035,.034],strap=[.214,.118,.073];
 function link(parent,x,y,z){return {parent,x,y,z,p:[0,0,0],r:I}}
 function jointPart(j,kind,x,y,z,w,h,d,col,rz=0,rx=0,mat=0){
- mesh(kind,x,y,z,w,h,d,col);const o=objects[objects.length-1];o.mat=mat;
+ mesh(kind,x,y,z,w,h,d,col);const o=objects[objects.length-1];o.mat=mat||(col===bronze||col===strap?11:col===coat||col===seam?12:0);
  guardParts.push({o,j,x,y,z,rest:basis(0,rz,rx)})
 }
 const hips=link(null,0,.91,0),chest=link(hips,0,.18,0),neck=link(chest,0,.54,.036);
@@ -5573,6 +5713,16 @@ jointPart(neck,1,0,.127,.209,.474,.474,.154,[.136,.125,.091]);
 for(let i=0;i<12;i++){
  const a=i*Math.PI/6;
  jointPart(neck,0,.203*Math.sin(a),.127+.203*Math.cos(a),.269,i%3?.014:.026,i%3?.041:.058,.013,goldLeaf,-a,0,5);
+}
+for(let k=0;k<24;k++){
+ const a=(k+.5)*Math.PI/12;
+ jointPart(neck,0,.221*Math.sin(a),.127+.221*Math.cos(a),.249,.011,.021,.017,bronze,-a)
+}
+for(const s of [-1,1]){
+ jointPart(neck,2,s*.283,.129,.111,.063,.094,.065,bronze,1.57);
+ jointPart(neck,1,s*.307,.129,.11,.057,.059,.069,leather);
+ jointPart(chest,0,s*.227,.393,.123,.084,.119,.071,bronze,-s*.45);
+ for(let i=0;i<6;i++)jointPart(chest,1,s*(.171+i*.024),.398-i*.014,.187,.039,.055,.027,bronze)
 }
 const minuteHand=link(neck,0,.127,.296),hourHand=link(neck,0,.127,.3);
 jointPart(minuteHand,0,0,.073,0,.012,.217,.014,[1.78,.54,.13],0,0,5);
@@ -6793,23 +6943,30 @@ const slips=[[12,-6.38],[-4,2.15]].map(home=>{
  return {home,parts}
 });
 function initSlips(){
- for(const s of slips){s.p=s.home.slice();s.route=[];s.to=null;s.r=0;s.lift=1.43;s.awake=false;s.engaged=false;poseSlip(s)}
+ for(const s of slips){s.p=s.home.slice();s.route=[];s.to=null;s.r=0;s.draft=slipDraft(s);s.lift=1.43;s.awake=false;s.engaged=false;poseSlip(s)}
+}
+function slipDraft(s){
+ const d=Math.min(ai.f||ai.dead?100:distance(s.p,guard),!second||second.state.f||second.state.dead?100:distance(s.p,second.p));
+ const t=clamp((1.62-d)/.91,0,1);
+ return 1.51*t*t*(3-2*t)
 }
 function poseSlip(s){
  const R=basis(s.r);
  for(const {o,x,y,z,roll} of s.parts){
-  const p=rotVec(R,x,y,z);o.x=s.p[0]+p[0];o.y=s.lift+y;o.z=s.p[1]+p[2];o.pose=rotMat(R,basis(0,roll));o.gone=phase===2
+  const p=rotVec(R,x,y,z);o.x=s.p[0]+p[0];o.y=s.lift+s.draft+y;o.z=s.p[1]+p[2];o.pose=rotMat(R,basis(0,roll));o.gone=phase===2
  }
 }
 function followSlips(dt){
  for(const s of slips){
   if(phase===2){poseSlip(s);continue}
-  if(upstairs||hidden||auto||onSteps())continue;
+  const lift=slipDraft(s);
+ if(lift!==s.draft){s.draft=Math.max(lift,s.draft-3.5*dt);poseSlip(s)}
+ if(upstairs||hidden||auto||onSteps())continue;
   const x=s.p[0]-eye[0],z=s.p[1]-eye[1],r=Math.hypot(x,z);
   const visible=sight(eye,false,s.p,false);
   if(visible&&r<10)s.awake=true;
   if(!s.awake||r>17)continue;
-  const depth=x*Math.sin(yaw)-z*Math.cos(yaw),dy=s.lift-(quiet?1.18:1.56),f=depth*Math.cos(pitch)+dy*Math.sin(pitch);
+  const depth=x*Math.sin(yaw)-z*Math.cos(yaw),dy=s.lift+s.draft-(quiet?1.18:1.56),f=depth*Math.cos(pitch)+dy*Math.sin(pitch);
   const focal=(1+.53*game.zoom)*lens*Math.min(1.61,Math.max(.82,1.64*canvas.width/canvas.height));
   if(visible&&f>0&&Math.abs(x*Math.cos(yaw)+z*Math.sin(yaw))<f*canvas.width/canvas.height/focal+.43&&Math.abs(dy*Math.cos(pitch)-depth*Math.sin(pitch))<f/focal+.58)continue;
   if(r<.97&&visible){

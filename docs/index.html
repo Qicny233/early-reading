@@ -4832,6 +4832,24 @@ if(proFX.enabled()){proFX.sweep()}else if (!reduceMotion()) {
 @media(max-width:480px){#night #armPad{bottom:calc(var(--edge) + 116px)}#night.armed #nightUse{bottom:37%}}
 
 
+#night #quest,#night #atlas{position:absolute;z-index:5;border:1px solid #9ecabe40;background:#08151ce6;box-shadow:0 7px 20px #03090e35;overflow:hidden;border-radius:12px}
+#night #quest{top:26%;left:0;border-left:none;border-radius:0 14px 14px 0}
+#night #questTop{border:0;background:transparent;letter-spacing:.08em;color:#e5ece7;font-size:13px}
+#questTop:before{content:"☷";font-size:20px;color:#f1cd95}
+#night #quest.small #questTop{font-size:0;padding:0 10px;gap:0}#quest.small #orders{display:none}
+#orders>div{display:flex;align-items:center;font-size:13px;gap:8px;padding:12px;border-top:1px solid #fff2}
+#orders b{color:var(--ink);border:1px solid currentColor;border-radius:50%;width:21px;line-height:19px;text-align:center}
+#orders small{display:block;font-size:11px;color:#aac2c6;margin-top:4px}
+#orders em{font:11px sans-serif;margin-left:auto;color:var(--ink)}
+#night #atlas{padding:0;right:var(--edge);top:calc(var(--edge) + 96px);width:clamp(112px,12vw,178px);aspect-ratio:1;display:block}
+#night #atlas.big{width:min(66vh,84vw);top:50%;left:50%;translate:-50% -50%;z-index:8}
+#night #whichFloor{position:absolute;bottom:4px;left:7px;font:11px monospace;color:#e9dfbd}
+#night:is(.won,.intro,.solving,.caught) :is(#atlas,#quest){display:none}
+@media (orientation:portrait){#night #atlas{width:86px;top:23%}#night #quest{top:24%}}
+@media (max-height:510px){#night #atlas{width:68px;top:38%;right:5px}#night #quest{top:35%}}
+#night.dual #atlas:not(.big){width:114px;top:30%}
+
+
 </style>
 <dialog id="night" aria-label="消失的一分钟">
 <output id="nightLoading"></output><div id="film"><canvas></canvas><canvas id="nightAir"></canvas></div>
@@ -4841,7 +4859,7 @@ if(proFX.enabled()){proFX.sweep()}else if (!reduceMotion()) {
 <button id="nightGod" aria-pressed="false" title="开启后免疫所有攻击">无敌</button>
 <button id="nightSound" aria-label="音量" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
 <label id="nightMix" hidden>音量<input id="nightVolume" type="range" min="0" max="200" step="5" value="100"><output>100%</output></label>
-<div id="nightTime">07:19</div><div id="nightInfo"><b></b><small></small></div><div id="nightStatus"></div>
+<aside id="quest"><button id="questTop" aria-label="本局任务"></button><div id="orders"></div></aside><button id="atlas" aria-label="切换楼层地图大小"><canvas id="floorPlan" width="400" height="400"></canvas><span id="whichFloor"></span></button><div id="nightTime">07:19</div><div id="nightInfo"><b></b><small></small></div><div id="nightStatus"></div>
 <div id="chapter"></div><div id="reticle"></div>
 <div id="nightHint"><i id="navArrow"></i><span id="routeText"></span></div>
 <div id="nightEcho" aria-live="polite"></div><div id="nightLine" aria-live="polite"></div><div id="helpNight"></div>
@@ -5415,7 +5433,7 @@ function renderScene(t,dt){
  const camera=cameraPos();gl.uniform3f(L.eye,camera[0],height,camera[1]);
  gl.uniform1f(L.tm,worldTime);gl.uniform1f(L.inversion,game.south.invert);
  const jitter=.97+.055*Math.sin(t*.011)-.54*(Math.sin(t*.0024)>.936&&Math.cos(t*.032)>.31?1:0);
- gl.uniform1f(L.haze,pace.fog);gl.uniform1f(L.pulse,(1+(jitter-1)*pace.flash)*(game.power?.34:phase===1?.76:1));gl.uniform1f(L.red,phase===1?1:0);
+ gl.uniform1f(L.haze,pace.fog);gl.uniform1f(L.pulse,(1+(jitter-1)*pace.flash)*(game.power?1:phase===1?.76:.83));gl.uniform1f(L.red,phase===1?1:0);
  gl.uniform1f(L.rescue,turn);gl.uniform1f(L.rift,rift);
  const a=yaw+.012*Math.sin(t*.0021),b=pitch-.027+.009*Math.sin(t*.0033);
  gl.uniform3f(L.aim,Math.sin(a)*Math.cos(b),Math.sin(b),-Math.cos(a)*Math.cos(b));
@@ -6242,12 +6260,12 @@ function takeSlip(){
  echoLine('周佳乐缺席　明日 07:19　FM '+r.station,5.2)
 }
 function tuneRadio(freq){
- const r=game.south;if(r.step!==1||southRoom()!=='广播室'||distance(eye,deckSpot)>3.03)return;
+ const r=game.south;if(southRoom()!=='广播室'||distance(eye,deckSpot)>3.03)return;
  if(freq!==r.station){
   noise(eye,false,14,'串台声');cue(...deckSpot,1702,217,.15,.53,'sawtooth');
   if(showPanel)$('alarmText').textContent='只有杂音，看看缺席条背面的频率。';return
  }
- dismiss();game.arrowAt=-1;r.step=2;playArchive()
+ dismiss();game.arrowAt=-1;if(r.step<2)r.step=2;playArchive();finishJob(2)
 }
 function playArchive(){
  const r=game.south;
@@ -6457,7 +6475,7 @@ function eastAction(){
 function stopClock(){
  game.gym=true;game.arrowAt=-1;game.stopAt=elapsed;
  noise(eye,false,16,'终场哨');cue(8,2.4,1720,1289,.31,.69,'triangle');
- echoLine('计分器多算了一人。去旧书库，把缺席条盖上归还章。')
+ echoLine('终场哨响了。巡查员会被吸引到计分台。')
 }
 function stampCard(){
  game.stamp=true;game.arrowAt=-1;cue(...catalog,470,49,.48,.19,'triangle');
@@ -6837,7 +6855,7 @@ function directPace(dt){
  const near=live&&d<=6;
  if(near&&!p.near)p.lowAt=elapsed+.8;
  p.near=near;p.bass=live&&(!near||elapsed>=p.lowAt)&&elapsed>=p.until;
- const lit=!game.power&&eye[1]<17&&Math.abs(Math.sin(eye[1]*1.047))<.56;
+ const lit=(game.power||phase===0)&&eye[1]<17&&Math.abs(Math.sin(eye[1]*1.047))<.56;
  const urge=clamp(.25+.45*+near+.13*+torch+.19*+(elapsed-p.door<4)-.1*+quiet-.13*+lit);
  const entering=elapsed<p.until,mask=entering||near&&elapsed<p.lowAt;
  const targets={fog:entering?0:urge,flash:lit?urge:urge*.44,mute:+mask,dust:.27+urge*.64,breathe:quiet?.12:urge,danger:near?clamp(1-d/8):0};
@@ -7123,7 +7141,7 @@ function sight(p,f,q,g){
 function seen(){
  if(ai.dead||hidden||auto||elapsed<protectedUntil)return false;
  const len=distance(guard,eye);
- const range=(quiet?3.25:game.running?10.7:8.75)*(game.power?.73:1)+(torch?1.3:0);
+ const range=(quiet?3.25:game.running?10.7:8.75)*(game.power?1:.89)+(torch?1.3:0);
  return len<range&&facingPlayer(guard,len)&&sight(guard,ai.f,eye,upstairs)
 }
 function search(){
@@ -7259,14 +7277,84 @@ function updateCoins(){
   }
  }
 }
-function nextGoal(){
- if(game.south.step===3&&!game.stamp)return eastGoals[+!!game.gym];
- if(game.south.step<3)return southGoals[game.south.step];
- if(!game.key)return {p:game.keySpot,f:true,label:keySpawns[previousSpawn].name,action:'钥匙'};
- if(!game.log)return {p:game.logSpot,f:true,label:game.logData.name,action:'值班簿'};
- if(!game.power)return {p:[-4.39,-.6],f:false,label:'西走廊配电箱',action:'断电'};
- return {p:[1.65,-7.62],f:false,label:'101 档案室',action:'密码锁'}
+const jobColors=['#ffca76','#68e5d6'];
+function planJobs(order){
+ const pool=[
+ {p:game.keySpot,look:keyPosition,tilt:-.36,f:true,label:keySpawns[previousSpawn].name,action:'取钥匙'},
+ {p:[-4.39,-.6],look:breaker,tilt:-.1,f:false,label:'西走廊',action:'恢复供电'},
+ {...southGoals[1],action:'广播调频'},
+ {...southGoals[2],action:'升旗台答到'},
+ {...eastGoals[1],action:'查借阅记录'}];
+ const ids=[0,1,2,3,4];for(let i=4;i;i--){let j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
+ game.jobs=(order||ids.slice(0,2)).map(id=>({...pool[id],id,done:false}));
+ game.exitGoal={p:[1.65,-7.62],look:door,tilt:-.06,f:false,label:'101 档案室',action:'输入密码',id:5};
+ game.cells=[new Set(),new Set()];game.mapTime=-1;
+ $('quest').classList.toggle('small',innerHeight>innerWidth||innerHeight<510);$('atlas').classList.remove('big');syncJobs()
 }
+function nextGoal(){return game.jobs.find(j=>!j.done)||game.exitGoal}
+function syncJobs(){
+ const active=nextGoal();
+ $('orders').innerHTML=game.jobs.map((j,i)=>'<div style="--ink:'+jobColors[i]+'"><b>'+(j.done?'✓':i+1)+'</b><span>'+j.action+'<small>'+(j.f?'2F ':'1F ')+j.label+'</small></span><em>'+(j.done?'已完成':active===j?'进行中':'未开始')+'</em></div>').join('');
+ $('questTop').textContent='本局任务　'+game.jobs.filter(j=>j.done).length+' / 2';
+ game.arrowAt=-1;game.mapTime=-1;leg='';trip=[]
+}
+function finishJob(id){
+ const job=game.jobs.find(j=>j.id===id&&!j.done);if(!job)return;
+ job.done=true;syncJobs();foley('tick',...eye,.25,0,1,1.23,true);
+ const final=nextGoal().id===5;
+ message('✓ '+job.action+(final?'　去 101 核对房间密码':'　下一站 · '+nextGoal().label),4);
+ if(final){lockLight.col=teal;echoLine('两项已核验。回一楼教室，按门禁上的房间顺序输入密码。',5)}
+}
+function doJob(id,pilot=false){
+ if(id===0)takeKey();
+ if(id===1){if(!pilot)return panelOpen('switch');tripSwitch(game.wire)}
+ if(id===2){if(!pilot)return panelOpen('tuner');tuneRadio(game.south.station)}
+ if(id===3){game.south.step=2;answerRoll()}
+ if(id===4){game.stamp=true;cue(...catalog,470,49,.48,.19);echoLine('最后借阅人　周佳乐　·　101 档案室。'+(game.gun?'':'  旧书库的铜架上有遗失的道具。'),5)}
+ if(id===5)return pilot?tryCode(game.code):panelOpen('code');
+ finishJob(id)
+}
+function nearbyJob(){
+ for(const j of game.jobs){
+  if(j.done||j.f!==upstairs||distance(eye,j.look)>[1.6,1.63,2.19,3.39,2.28][j.id])continue;
+  return [j.action,()=>doJob(j.id)]
+ }
+ if(upstairs)return null;
+ if(distance(eye,door)<1.68)return ['档案室密码锁',()=>nextGoal().id===5?doJob(5):message('先核验两项任务 · '+nextGoal().action)];
+ if(distance(eye,boardSpot)<2.4)return ['查看缺席条',()=>echoLine('今日核验　'+game.jobs.map(j=>j.action).join(' / ')+'　·　广播 FM '+game.south.station)];
+ if(!game.gym&&distance(eye,scoreDesk)<2.04)return ['停表引开巡查员',stopClock];
+ return null
+}
+function drawAtlas(){
+ const expanded=$('atlas').classList.contains('big'),canvas2=$('floorPlan'),c=canvas2.getContext('2d');
+ const f=+upstairs,visited=game.cells[f],list=f?highWalls:walls;
+ const X=Math.floor(eye[0]),Z=Math.floor(eye[1]),key=X+':'+Z;
+ if(game.place!==key+f||game.mapTime===-1){
+  game.place=key+f;
+  for(let i=X-4;i<=X+4;i++)for(let k=Z-4;k<=Z+4;k++){
+   const q=[i+.5,k+.5];if(distance(q,eye)<4.3&&sight(eye,upstairs,q,upstairs))visited.add(i+':'+k)
+  }
+ }
+ const size=canvas2.width,S=expanded?size/54:size/21,origin=expanded?[6,10]:eye;
+ c.setTransform(1,0,0,1,0,0);c.fillStyle='#09181e';c.fillRect(0,0,size,size);c.save();
+ c.translate(size/2,size/2);c.scale(S,S);c.translate(-origin[0],-origin[1]);
+ c.beginPath();for(const cell of visited){const [x,z]=cell.split(':').map(Number);c.rect(x-.21,z-.21,1.42,1.42)}
+ c.fillStyle='#224046';c.fill();c.save();if(!expanded)c.clip();
+ c.fillStyle='#95aaa8';for(const [x,z,w,d] of list)c.fillRect(x-w/2,z-d/2,Math.max(.14,w),Math.max(.14,d));
+ for(const gate of gates)if(+gate.f===f&&!gate.open){c.fillStyle='#cb9661';c.fillRect(gate.x-.11,gate.z-1,.22,2)}
+ c.restore();
+ function mark(q,color,label){
+  const a=q[0]-origin[0],b=q[1]-origin[1],r=Math.max(1,Math.max(Math.abs(a),Math.abs(b))*S/(size*.43));
+  c.beginPath();c.arc(origin[0]+a/r,origin[1]+b/r,(label?18:11)/S,0,Math.PI*2);c.fillStyle=color;c.fill();
+  if(label){c.fillStyle='#07141c';c.textAlign='center';c.font='bold '+(23/S)+'px sans-serif';c.fillText(label,origin[0]+a/r,origin[1]+b/r+8/S)}
+ }
+ for(const {p,state} of [{p:guard,state:ai},second])if(!state.dead&&state.f===upstairs&&distance(eye,p)<=8)mark(p,'#ff6359');
+ game.jobs.forEach((j,i)=>{if(!j.done)mark(j.p,jobColors[i],j.f===upstairs?String(i+1):j.f?'↑':'↓')});
+ if(nextGoal().id===5)mark(game.exitGoal.p,'#fff0b6','★');
+ c.translate(...eye);c.rotate(yaw);c.scale(1/S,1/S);c.fillStyle='white';c.beginPath();c.moveTo(0,-21);c.lineTo(-14,15);c.lineTo(0,8);c.lineTo(14,15);c.closePath();c.fill();c.restore();
+ $('whichFloor').textContent=(f?'2F':'1F')+(expanded?'　全图 · 再点收起':'　＋')
+}
+
 function guide(){
  const goal=nextGoal();
  if(game.arrowAt<elapsed||!game.arrow||game.arrowFloor!==upstairs||distance(eye,game.arrow)<.28){
@@ -7290,13 +7378,7 @@ function drive(dt){
  pitch+=(tilt-pitch)*(1-Math.exp(-5*dt));
  if(arrived){
   if(Math.abs(diff)>.08)return;
-  if(game.south.step===0)takeSlip();
-  else if(game.south.step===1)tuneRadio(game.south.station);
-  else if(game.south.step===2)answerRoll();
-  else if(!game.gym)stopClock();else if(!game.stamp)stampCard();else if(!game.key)takeKey();
-  else if(!game.log)takeLog();
-  else if(!game.power)tripSwitch(game.wire);
-  else tryCode(game.code);
+  doJob(goal.id,true);
   leg='';rest=goal.look?(goal.action==='调频'?4.88:2.41):1.23;return
  }
  if(dist<.0001){trip.shift();return}
@@ -7334,7 +7416,7 @@ function resetRound(){
  guard=pick([[4.9,-6],[1.6,-6.4],[4.92,4.88]]);ai={mode:'patrol',f:false,seen:-100};choosePatrol();
  for(const d of gates){d.open=!!d.f&&Math.random()<.28;d.progress=+d.open}
  eye=[0,15.31];yaw=pitch=act=travel=nextStep=0;
- updateGates(0);walkPatrol(guard,null,0,0);combatReset();resetChair();resetPace();
+ updateGates(0);walkPatrol(guard,null,0,0);combatReset();resetChair();resetPace();planJobs();
  resetEffects();quietBtn.setAttribute('aria-pressed','false');dlg.classList.remove('danger','sheltered');
  hush();$('nightTime').textContent='07:19';
 }
@@ -7392,7 +7474,7 @@ function panelOpen(mode){
   return
  }
  const option=death?(game.lives?btn('continue','继续'):'')+btn('reset','重新开局'):code?[1,2,3,4,5,6,7,8,9,'删除',0,'确认'].map(a=>btn(a,a)).join(''):['A','B','C'].map(a=>btn(a,a)).join('');
- el.innerHTML='<section class="'+mode+'"><small>'+(death?'07 : 19　/　巡查记录':code?'101　/　电磁门禁':'1F　/　西楼配电箱')+'</small><h2>'+(death?(game.lives?'你错过了早读':'第三次铃声响了'):code?'输入档案室密码':'切断门禁回路')+'</h2><p>'+(death?(game.lives?'剩余 '+game.lives+' 次机会，已保留道具和机关进度。':'机会耗尽，重新开局将重置物品和密码。'):code?'值班簿　'+game.formula+'<br>按房间顺序输入　'+game.sequence:'值班簿记录　门禁在 '+game.wire+' 区')+'</p>'+(code?'<output id="codeRead">· · ·</output>':'')+'<div>'+option+'</div>'+(death?'':btn('back','收起')+'<small id="alarmText">留意身后的脚步声</small>')+'</section>';
+ el.innerHTML='<section class="'+mode+'"><small>'+(death?'07 : 19　/　巡查记录':code?'101　/　电磁门禁':'1F　/　西楼配电箱')+'</small><h2>'+(death?(game.lives?'你错过了早读':'第三次铃声响了'):code?'输入档案室密码':'恢复门禁供电')+'</h2><p>'+(death?(game.lives?'剩余 '+game.lives+' 次机会，已保留道具和机关进度。':'机会耗尽，重新开局将重置物品和密码。'):code?'值班簿　'+game.formula+'<br>按房间顺序输入　'+game.sequence:'值班簿记录　门禁在 '+game.wire+' 区')+'</p>'+(code?'<output id="codeRead">· · ·</output>':'')+'<div>'+option+'</div>'+(death?'':btn('back','收起')+'<small id="alarmText">留意身后的脚步声</small>')+'</section>';
  animate(el.firstElementChild,[{opacity:0,translate:'0 14px'},{opacity:1,translate:'0 0'}],300)
 }
 function inputPanel(k){
@@ -7416,7 +7498,7 @@ function alarm(){
 }
 function takeKey(){
  if(!upstairs||game.key||distance(eye,keyPosition)>1.62)return;
- game.key=true;phase=1;game.arrowAt=-1;cue(...eye,900,1850,.23,.53);message('取得配电箱钥匙')
+ game.key=true;phase=1;game.arrowAt=-1;cue(...eye,900,1850,.23,.53);message('找到档案室钥匙')
 }
 function takeLog(){
  if(!upstairs||game.log||distance(eye,game.logData.position)>1.62)return;
@@ -7424,15 +7506,15 @@ function takeLog(){
  cue(...eye,393,784,.26,.55);message('值班簿 · '+game.wire+' 区门禁 · 已抄下房间编号')
 }
 function tripSwitch(letter){
- if(!game.stamp||upstairs||distance(eye,breaker)>1.63||!game.key||!game.log||game.power)return;
+ if(upstairs||distance(eye,breaker)>1.63||game.power)return;
  if(letter!==game.wire)return alarm();
  dismiss();game.power=true;game.arrowAt=-1;
  const lever=mechanisms['ABC'.indexOf(letter)];lever.y=1.269;lever.col=teal;
  lockLight.col=teal;cue(...breaker,310,32,.45,.89,'sawtooth');noise(eye,false,11,'电闸');
- message('门禁断电 · 去教室输入备用密码')
+ finishJob(1)
 }
 function tryCode(value){
- if(upstairs||distance(eye,door)>1.69||!game.power||phase===2)return;
+ if(upstairs||distance(eye,door)>1.69||nextGoal().id!==5||phase===2)return;
  if(value!==game.code)return alarm();
  dismiss();hush();completeRescue()
 }
@@ -7440,11 +7522,7 @@ function action(){
  if(showPanel||fall)return null;
  if(phase===2)return shot?.ready&&!shot.spoken?['叫醒周佳乐',callJia]:null;
  if(hidden)return ['离开'+game.hide.kind,hideNow];
- if(!game.gun&&!upstairs&&distance(eye,game.rack)<1.47&&sight(eye,false,game.rack,false))return ['拾取信号枪 ∞',equip];const localAction=eastAction()||southAction();if(localAction)return localAction;
- if(upstairs&&!game.key&&distance(eye,keyPosition)<1.6)return ['拿取钥匙',takeKey];
- if(upstairs&&!game.log&&distance(eye,game.logData.position)<1.6)return ['翻开值班簿',takeLog];
- if(!upstairs&&distance(eye,door)<1.68)return ['档案室密码锁',()=>game.power?panelOpen('code'):message('电磁锁通电中 · 先切断西走廊回路')];
- if(!upstairs&&!game.power&&distance(eye,breaker)<1.62)return ['检查配电箱',()=>!game.stamp?message('配电箱锁定 · 需要旧书库归还章'):game.key&&game.log?panelOpen('switch'):message('需要配电箱钥匙和值班簿')];
+ if(!game.gun&&!upstairs&&distance(eye,game.rack)<1.47&&sight(eye,false,game.rack,false))return ['拾取信号枪 ∞',equip];const job=nearbyJob();if(job)return job;
  const d=gateNear(eye,upstairs);
  if(d)return [(d.open?'关闭':'推开')+(d.secret?'检修暗门':d.name+'门'),()=>toggleGate(d)];
  const coin=tokens.find(t=>t.active&&t.hit&&t.f===upstairs&&distance(t.end,eye)<1.24&&sight(eye,upstairs,t.end,t.f));
@@ -7832,7 +7910,9 @@ function bindDesk(){
  }
 }
 
-function bindSurvival(){bindDesk();bind($('skipRide'),'click',()=>{if(fall&&(witnessedLaunch||fall.stalled)&&!showPanel)finishRide()});
+function bindSurvival(){
+ bind($('questTop'),'click',()=>$('quest').classList.toggle('small'));
+ bind($('atlas'),'click',()=>{$('atlas').classList.toggle('big');drawAtlas()});bindDesk();bind($('skipRide'),'click',()=>{if(fall&&(witnessedLaunch||fall.stalled)&&!showPanel)finishRide()});
  bind(canvas,'contextmenu',e=>e.preventDefault());bind($('scopeBtn'),'click',aimGun);bind($('fireBtn'),'click',triggerShot);
  bind($('nightGod'),'click',toggleInvincibility);
  bind($('nightRun'),'click',runToggle);bind($('nightCoin'),'click',throwToken);bind($('nightHide'),'click',hideNow);
@@ -7843,10 +7923,10 @@ function updateHud(t){
  if(a&&a[0]!==use.dataset.action){use.dataset.action=a[0];use.innerHTML='<kbd>E</kbd> '+a[0]}
  if(phase===2||fall)return;
  const put=(el,text)=>{if(el.textContent!==text)el.textContent=text};
- const target=nextGoal(),clue=game.log?'　'+game.wire+' 区':'';
- const chapterName=game.south.step===3&&!game.stamp?(game.gym?"05  /  未归还":"04  /  多出来的人"):['01  /  明日的名单','02  /  昨日的声音','03  /  空场点名'][game.south.step];
- put($('#nightInfo b'),chapterName|| (game.power?'08  /  余下一分钟':game.log&&game.key?'07  /  断电':'06  /  遗失物')+clue);
- put(objective,(target.look?(target.action==='调频'?'FM '+game.south.station+'　':''):target.f?'2F  ':'1F  ')+target.label+' · '+target.action);
+ const target=nextGoal();
+ if(t-game.mapTime>85||game.mapTime<0){game.mapTime=t;drawAtlas()}
+ put($('#nightInfo b'),target.id===5?'终局　/　归还缺席者':'核验　/　'+game.jobs.filter(j=>j.done).length+' of 2');
+ put(objective,(target.id===2?'FM '+game.south.station+'　':target.f?'2F  ':'1F  ')+target.label+' · '+target.action);
  const ai=nearestWarden().state;const hunt=ai.dead?'两名巡查员都已倒下':ai.mode==='chase'?'被发现了 · 绕开视线':ai.mode==='search'?'正在搜查附近':ai.mode==='listen'?'正在调查'+ai.heard:quiet?'潜行 · 避开正面':'留意巡查员的脚步';
  status.style.color='rgb('+Math.round(199+56*pace.danger)+','+Math.round(213-79*pace.danger)+','+Math.round(214-123*pace.danger)+')';put(status,auto?'Auto · 自动探索':hidden?(game.witness?'他知道你在哪！':game.hide.kind+' · '+(ai.mode==='chase'?'屏住呼吸':hunt)):ai.mode==='chase'?hunt:elapsed<noticeUntil?notice:hunt);
  const [goal,label]=guide(),ang=Math.atan2(goal[0]-eye[0],eye[1]-goal[1])-yaw;
@@ -7894,7 +7974,7 @@ function tick(t){
     if(phase!==2){
      directPace(dt);roadside(t);soundscape(t);
      if(upstairs&&!act){act=1;chapter('06   /   二楼','迟到的脚步',2460);cue(-1,-10,590,61,.27,1.2,'triangle')}
-     if(game.power&&act!==2){act=2;chapter('08   /   电闸已断开','还差一分钟',2670);cue(...eye,2354,1177,.21,.98);cue(...eye,1175,393,.16,2.3,'triangle',.2)}
+     if(game.power&&act!==2){act=2;chapter('西楼   /   供电已恢复','电源接通',2670);cue(...eye,2354,1177,.21,.98);cue(...eye,1175,393,.16,2.3,'triangle',.2)}
     }
    }
    patrol(dt,moved>.01)

@@ -15,15 +15,15 @@ function nearestWarden(){
  return rank(second.p,second.state)<rank(guard,ai)?second:{p:guard,state:ai,pose:patrolPose[0]}
 }
 function combatReset(){
- ai.hp=3;second={p:[12,-6.6],state:{f:false,mode:'patrol',seen:-100,hp:3},pose:{yaw:0,stride:0,swing:0}};
+ ai.hp=1;second={p:[12,-6.6],state:{f:false,mode:'patrol',seen:-100,hp:1},pose:{yaw:0,stride:0,swing:0}};
  alternate(()=>{choosePatrol();walkPatrol(guard,null,0,0)});
- Object.assign(game,{rack:pick(rackSites),gun:false,aim:false,zoom:0,fired:-10,hitAt:-10});
+ Object.assign(game,{rack:pick(rackSites),dickPistol:false,rounds:1,aim:false,zoom:0,fired:-10,hitAt:-10});
  dlg.classList.remove('armed','ads','marked','killed');
 }
-const launcher=[];
+const dickPistolParts=[];
 function forge(x,y,z,w,h,d,c,kind=0,angle=0,mat=0){
  const o=movable(0,0,0,w,h,d,c,mat);o.kind=kind;o.weapon=true;
- launcher.push({o,x,y,z,r:basis(0,0,angle)})
+ dickPistolParts.push({o,x,y,z,r:basis(0,0,angle)})
 }
 {
  const iron=[.143,.174,.189],bron=[.78,.51,.23],rust=[.85,.235,.088],ivory=[1.72,1.26,.47];
@@ -45,32 +45,66 @@ function forge(x,y,z,w,h,d,c,kind=0,angle=0,mat=0){
  forge(0,.002,-.278,.08,.03,.08,[.028,.031,.029],2,1.571)
 }
 function equip(){
- game.gun=true;cue(...eye,1100,311,.41,.1,'triangle');cue(...eye,931,511,.28,.14,'triangle',.12);
- message('信号枪 ∞　空格射击 · 右键瞄准 · 命中三次击倒',5)
+ game.dickPistol=true;cue(...eye,1100,311,.41,.1,'triangle');cue(...eye,931,511,.28,.14,'triangle',.12);
+ message('迪克大手枪 · 1　空格射击 · 右键瞄准 · 仅一发 · 一击必杀',5)
 }
-function aimGun(){if(game.gun&&!auto&&!fall&&!hidden&&!showPanel&&phase!==2)game.aim=!game.aim}
+function aimDickPistol(){if(game.dickPistol&&!auto&&!fall&&!hidden&&!showPanel&&phase!==2)game.aim=!game.aim}
+// Transform the crosshair ray into each articulated part's unit space.
+function rayPart(o,origin,dir){
+ const m=o.pose||basis(o.rot||0),p=[origin[0]-o.x,origin[1]-o.y,origin[2]-o.z];
+ const local=(v,i,size)=>(v[0]*m[i]+v[1]*m[i+1]+v[2]*m[i+2])*2/size;
+ const point=v=>[local(v,0,o.w),local(v,3,o.h),local(v,6,o.d)];
+ const a=point(p),b=point(dir);
+ let low=.038,high=54;
+ if(o.kind){
+  let A=0,B=0,C=-1;
+  for(const j of o.kind===2?[0,2]:[0,1,2]){A+=b[j]*b[j];B+=a[j]*b[j];C+=a[j]*a[j]}
+  const disc=B*B-A*C;if(disc<0)return Infinity;
+  if(A>1e-10){low=Math.max(low,(-B-Math.sqrt(disc))/A);high=Math.min(high,(-B+Math.sqrt(disc))/A)}
+  else if(C>0)return Infinity
+ }
+ for(let i=0;i<3;i++){
+  if(Math.abs(b[i])<1e-8){if(Math.abs(a[i])>1)return Infinity;continue}
+  const x=(-1-a[i])/b[i],y=(1-a[i])/b[i];low=Math.max(low,Math.min(x,y));high=Math.min(high,Math.max(x,y));
+  if(low>high)return Infinity
+ }
+ return low
+}
+function dickPistolTarget(){
+ const h=ground()+(quiet?1.18:1.56)+bounce,a=pitch+drift,origin=[eye[0],h,eye[1]];
+ const dir=[Math.sin(yaw)*Math.cos(a),Math.sin(a),-Math.cos(yaw)*Math.cos(a)];
+ let best=Infinity,hit=null;
+ for(const [parts,s] of [[guardParts,ai],[twinParts,second.state]]){
+  if(s.dead)continue;
+  for(const part of parts){
+   const o=part.o||part;if(o.gone)continue;
+   const t=rayPart(o,origin,dir);if(t<best){best=t;hit=s}
+  }
+ }
+ if(!hit)return null;
+ for(let i=0;i<portalStart;i++){
+  const o=objects[i];
+  if(o.gone||o.skip||o.weapon||o.twin||o.mat>=10||i>=guardStart&&i<extraStart||i>=dollStart&&i<dollStart+dollPieces.length||i>=keyStart&&i<guardStart)continue;
+  if(Math.abs(o.x-eye[0])>best+o.w+o.d||Math.abs(o.z-eye[1])>best+o.d+o.w)continue;
+  if(rayPart(o,origin,dir)<best-.004)return null
+ }
+ return hit
+}
 function triggerShot(){
- if(!game.gun||transitioning||auto||hidden||showPanel||fall||phase===2||elapsed-game.fired<.28)return;
- game.fired=elapsed;noise(eye,upstairs,62,'枪声');
- playNote(201,31,.62,.37,'triangle');playNote(831,116,.16,.133,'sawtooth');playNote(121,36,.26,.44,'triangle',.12);
- const ray=[Math.sin(yaw),-Math.cos(yaw)],y=ground()+(quiet?1.18:1.56)+bounce;
- let best=Infinity,hit;
- for(const {p,state} of [{p:guard,state:ai},second]){
-  if(state.dead)continue;
-  const x=p[0]-eye[0],z=p[1]-eye[1],r=x*ray[0]+z*ray[1];
-  const dy=y+r*Math.tan(pitch+drift)-heightAt(p,state.f);
-  if(r<=0||r>=best||dy<.03||dy>2.28||Math.abs(x*ray[1]-z*ray[0])>(dy>1.78?.34:.408)||!sight(eye,upstairs,p,state.f))continue;
-  best=r;hit=state
- }
- game.kill=false;
+ if(!game.dickPistol||transitioning||auto||hidden||showPanel||fall||phase===2||elapsed-game.fired<.28)return;
+ if(!game.rounds){message('弹仓已空 · 用硬币引开巡查员',2);return}
+ const hit=dickPistolTarget();
+ game.rounds=0;game.fired=elapsed;pace.alarm=true;game.kill=!!hit;
+ foley('blast',...eye,1.24,0,0,.91,true);
+ noise(eye,upstairs,120,'枪声');
  if(hit){
-  game.hitAt=hit.hurt=elapsed;hit.hp--;
-  if(!hit.hp){hit.dead=true;hit.mode='down';hit.path=[];game.kill=true;hit.witness=false;message('巡查员已倒下 · 本局不会再出现',3);playNote(450,65,.38,.76,'triangle',.15)}
-  else playNote(1320,940,.23,.146,'triangle',.066)
- }
+  game.hitAt=hit.hurt=elapsed;hit.hp=0;hit.dead=true;hit.mode='down';hit.path=[];hit.witness=false;
+  foley('thud',...(hit===ai?guard:second.p),1.16,.041,1,.75,true);
+  message('巡查员倒下了 · 另一名正在寻找声源',4)
+ }else message('最后一发落空了 · 快离开这里',3)
 }
 function weaponFrame(dt,cam,h,ratio){
- const held=game.gun&&!hidden&&!auto&&!fall&&phase!==2;
+ const held=game.dickPistol&&!hidden&&!auto&&!fall&&phase!==2;
  const ads=held&&game.aim&&!showPanel,age=elapsed-game.fired;
  game.zoom+=(+ads-game.zoom)*(1-Math.exp(-dt*15));
  dlg.classList.toggle('armed',held);dlg.classList.toggle('ads',!!ads);dlg.classList.toggle('marked',held&&elapsed-game.hitAt<.21);dlg.classList.toggle('killed',!!game.kill);
@@ -79,8 +113,8 @@ function weaponFrame(dt,cam,h,ratio){
  const off=rotVec(R,side,-.217+.141*k+.009*Math.sin(travel*5)+recoil*.026,-.489+.085*recoil);
  const base=held?[cam[0]+off[0],h+off[1],cam[1]+off[2]]:[game.rack[0],.485+.054*Math.sin(elapsed*2),game.rack[1]];
  const rt=held?rotMat(R,basis(.058*(1-k),-.068*(1-k),.22*recoil)):basis(elapsed*.98,0,-.12);
- for(const {o,x,y,z,r} of launcher){
-  o.gone=game.gun&&!held;o.held=held;const d=rotVec(rt,x,y,z);
+ for(const {o,x,y,z,r} of dickPistolParts){
+  o.gone=game.dickPistol&&!held;o.held=held;const d=rotVec(rt,x,y,z);
   o.x=base[0]+d[0];o.y=base[1]+d[1];o.z=base[2]+d[2];o.pose=rotMat(rt,r)
  }
 }

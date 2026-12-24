@@ -34,18 +34,18 @@ function chaseBeat(){
  edit('const g=guard;\n if(t>nextSound&&patrolPose[0].swing','const {p:g,state:audible,pose:stride}=nearestWarden();\n if(!audible.dead&&t>nextSound&&stride.swing');
  edit('nextSound=t+(ai.mode==="chase"?325:593);if(ai.f===upstairs','nextSound=t+(audible.mode==="chase"?325:593);if(audible.f===upstairs');
  edit('const hunt=ai.mode', "const ai=nearestWarden().state;const hunt=ai.dead?'两名巡查员都已倒下':ai.mode");
- edit('const localAction=eastAction()', "if(!game.gun&&!upstairs&&distance(eye,game.rack)<1.47&&sight(eye,false,game.rack,false))return ['拾取信号枪 ∞',equip];const localAction=eastAction()");
+ edit('const localAction=eastAction()', "if(!game.dickPistol&&!upstairs&&distance(eye,game.rack)<1.47&&sight(eye,false,game.rack,false))return ['拾取迪克大手枪 · 1',equip];const localAction=eastAction()");
  edit('const focal=Math.min(1.61','weaponFrame(dt,cameraPos(),height,w/h);const focal=(1+.53*game.zoom)*Math.min(1.61');
  edit('if(i>=guardStart&&i<extraStart&&phase===2)', 'if((o.twin||i>=guardStart&&i<extraStart)&&phase===2)');
  edit('for(const [i,o] of dynamic){if(o.gone)continue;',`let raised=false;
  for(const [i,o] of dynamic){if(o.gone)continue;
  if(o.held&&!raised){gl.clear(gl.DEPTH_BUFFER_BIT);raised=true}`);
- edit("if(auto||fall||look||transitioning||showPanel)return;", "if(auto||fall||look||transitioning||showPanel)return;if(e.button===2){aimGun();return}");
+ edit("if(auto||fall||look||transitioning||showPanel)return;", "if(auto||fall||look||transitioning||showPanel)return;if(e.button===2){aimDickPistol();return}");
  edit("if(look.m<7&&action())interact()", "if(look.m<7){if(action())interact();else triggerShot()}");
- edit("if(!['w','a','s','d'", "if(k===' '&&game.gun){e.stopImmediatePropagation();e.preventDefault();if(type==='keydown'&&!e.repeat)triggerShot();return}if(!['w','a','s','d'");
+ edit("if(!['w','a','s','d'", "if(k===' '&&game.dickPistol){e.stopImmediatePropagation();e.preventDefault();if(type==='keydown'&&!e.repeat)triggerShot();return}if(!['w','a','s','d'");
  edit('function bindSurvival(){',`function bindSurvival(){
- bind(canvas,'contextmenu',e=>e.preventDefault());bind($('scopeBtn'),'click',aimGun);bind($('fireBtn'),'click',triggerShot);`);
- edit('<div id="nightPad">','<div id="armPad"><button id="scopeBtn">瞄准</button><button id="fireBtn">射击 ∞</button></div><div id="nightPad">');
+ bind(canvas,'contextmenu',e=>e.preventDefault());bind($('scopeBtn'),'click',aimDickPistol);bind($('fireBtn'),'click',triggerShot);`);
+ edit('<div id="nightPad">','<div id="armPad"><button id="scopeBtn">瞄准</button><button id="fireBtn">射击 · 1</button></div><div id="nightPad">');
  edit('const chapterName=[','const chapterName=game.south.step===3&&!game.stamp?(game.gym?"05  /  未归还":"04  /  多出来的人"):[');
  edit("06  /  余下一分钟","08  /  余下一分钟");edit("05  /  断电","07  /  断电");edit("04  /  遗失物","06  /  遗失物");
 }

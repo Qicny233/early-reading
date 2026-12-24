@@ -21,7 +21,7 @@ module.exports=({edit,part,read})=>{
  // Replace the placeholder late-night assistance prompts with the correct chapter names.
  edit("chapter('04   /   二楼'","chapter('06   /   二楼'");
  edit("chapter('05   /   电闸已断开'","chapter('08   /   电闸已断开'");
- edit("echoLine('借阅人「周佳乐」　归还地点「西楼 101」　书架尽头藏着信号枪。',6)",`echoLine('借阅人「周佳乐」　归还地点「西楼 101」'+(game.gun?'':'　信号枪在'+(game.rack[1]>-8?'东侧靠门':game.rack[0]<12?'西北角':'东北角')+'的铜架上。'),6)`);
+ edit("echoLine('借阅人「周佳乐」　归还地点「西楼 101」　书架尽头藏着迪克大手枪。',6)",`echoLine('借阅人「周佳乐」　归还地点「西楼 101」'+(game.dickPistol?'':'　迪克大手枪在'+(game.rack[1]>-8?'东侧靠门':game.rack[0]<12?'西北角':'东北角')+'的铜架上。'),6)`);
  edit("gameBall.y=.231+1.2*4*u*(1-u);","gameBall.y=.231+4.8*u*(1-u)*(game.gym?1-ease(elapsed-game.stopAt,0,.43):1);");
  edit('for(const p of [locker,secondLocker]){',`const moreLockers=[[17.375,-7.05],[17.34,.04],[12.315,13.07]];
  for(const p of [locker,secondLocker,...moreLockers]){`);
@@ -38,7 +38,7 @@ module.exports=({edit,part,read})=>{
  edit('eye aim lantern prize pulse', 'eye aim lantern prize watchA watchB burst pulse');
  edit('gl.uniform3f(L.prize,keyPosition',`const shadow=(slot,p,state)=>gl.uniform3f(slot,p[0],state.dead||phase===2?-49:heightAt(p,state.f),p[1]);
  shadow(L.watchA,guard,ai);shadow(L.watchB,second.p,second.state);
- gl.uniform2f(L.burst,fall?.time?ease(fall.time,3.7,1.5)*(1-ease(fall.time,5.28,.92)):0,game.gun&&!fall?1-clamp((elapsed-game.fired)/.12):0);
+ gl.uniform2f(L.burst,fall?.time?ease(fall.time,3.7,1.5)*(1-ease(fall.time,5.28,.92)):0,game.dickPistol&&!fall?1-clamp((elapsed-game.fired)/.12):0);
  gl.uniform3f(L.prize,keyPosition`);
  edit('float sq(float x)',`float footprint(vec3 p,vec3 g){
  vec2 dir=normalize(g.xz-eye.xz+vec2(.0001)),r=p.xz-g.xz;

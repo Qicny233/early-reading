@@ -13,17 +13,15 @@ await card.click({clickCount:5,delay:25});await p.waitForSelector('#night:not(.i
 await qa('cancelAnimationFrame(frame);silenceLine()');await p.waitForTimeout(600);await snap('openingSouth');await qa('chapterFx?.cancel()');
 
 async function view(title,body=''){await qa(body+';updateHud(performance.now());renderScene(performance.now(),.04)');await snap(title)}
-await qa('elapsed=23;protectedUntil=0;game.invincible=true;game.rack=rackSites[0];eye=[16.56,-4.21];pitch=-.66;yaw=0');await key('e');assert(await qa('game.gun'));
+await qa('elapsed=23;protectedUntil=0;game.invincible=true;game.rack=rackSites[0];eye=[16.56,-4.21];pitch=-.66;yaw=0');await key('e');assert(await qa('game.dickPistol'));
 await view("arm","eye=[12,5];pitch=0;yaw=0;guard=[12,1];patrolPose[0].yaw=0;walkPatrol(guard,null,0,0)");
 await p.click('#scopeBtn',{timeout:2000});await view('ads','weaponFrame(.6,eye,1.56,1.5)');
-for(let j=0;j<3;j++){await key('Space');await qa('elapsed+=.32')}
+await key('Space');
 console.log(await qa('[ai.hp,ai.dead,second.state.mode,second.state.heard]'));assert(await qa("ai.dead&&second.state.heard==='枪声'"));
 await view('down','for(let i=0;i<28;i++)patrol(.05);pitch=-.23');
-await qa('for(let j=0;j<70;j++){triggerShot();elapsed+=.32}');assert(await qa('game.gun&&game.fired>40'));
-await qa('game.invincible=false;alternate(capture);respawn()');assert(await qa('game.lives===2&&ai.dead&&game.gun'));
-await qa('eye=[12,4];second.p=[12,1];pitch=yaw=0;for(let j=0;j<3;j++){triggerShot();elapsed+=.32}for(let i=0;i<240;i++)patrol(.05)');assert(await qa("ai.dead&&second.state.dead&&!fall"));
-await qa('resetRound()');assert(await qa('!game.gun&&second.state.hp===3&&ai.hp===3'));assert.deepEqual(errors,[]);console.log("combat ok")
+await qa('for(let j=0;j<70;j++){triggerShot();elapsed+=.32}');assert(await qa('game.dickPistol&&game.rounds===0&&game.fired<25'));
+await qa('game.invincible=false;alternate(capture);respawn()');assert(await qa('game.lives===2&&ai.dead&&game.dickPistol'));
+await qa('eye=[12,4];second.p=[12,1];pitch=yaw=0;for(let j=0;j<3;j++){triggerShot();elapsed+=.32}for(let i=0;i<240;i++)patrol(.05)');assert(await qa("ai.dead&&game.rounds===0&&!second.state.dead"));
+await qa('resetRound()');assert(await qa('!game.dickPistol&&second.state.hp===1&&ai.hp===1'));assert.deepEqual(errors,[]);console.log("combat ok")
 }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exit(1)})
-
-

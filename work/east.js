@@ -114,7 +114,7 @@ function stopClock(){
 }
 function stampCard(){
  game.stamp=true;game.arrowAt=-1;cue(...catalog,470,49,.48,.19,'triangle');
- echoLine('借阅人「周佳乐」　归还地点「西楼 101」　书架尽头藏着信号枪。',6)
+ echoLine('借阅人「周佳乐」　归还地点「西楼 101」　书架尽头藏着迪克大手枪。',6)
 }
 function eastTick(){
  const t=game.gym?game.stopAt:elapsed,u=(t*1.41)%1;

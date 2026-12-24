@@ -19,11 +19,11 @@ assert(await qa("hidden&&!game.witness"));await view('cabinet');
 let states=await qa("(()=>{let modes=new Set;for(let i=0;i<445;i++){updateGates(.05);patrol(.05);modes.add(ai.mode)}return [...modes]})()");
 console.log('lost',states);assert(states.includes('search')&&states.includes('patrol'));assert(await qa('hidden&&!fall'));await key('h');
 await qa("guard=[12,1];eye=[12,5];noise(eye,false,12,'推门')");assert(await qa("ai.mode==='listen'"));
-await qa("game.gun=true;eye=[9.4,-4.1];guard=[7.1,-4.1];yaw=-Math.PI/2;pitch=0");await key('Space');assert(await qa("ai.hp===3"));
+await qa("game.dickPistol=true;eye=[9.4,-4.1];guard=[7.1,-4.1];yaw=-Math.PI/2;pitch=0");await key('Space');assert(await qa("ai.hp===1"));
 console.log('wall ok');
 for(const j of [0,1,2]){
- await qa("game.gun=false;game.rack=rackSites["+j+"];eye=[game.rack[0],game.rack[1]-.71];yaw=Math.PI;pitch=-.7");
- assert(await qa('canWalk(...eye)'));await key('e');assert(await qa('game.gun'))
+ await qa("game.dickPistol=false;game.rack=rackSites["+j+"];eye=[game.rack[0],game.rack[1]-.71];yaw=Math.PI;pitch=-.7");
+ assert(await qa('canWalk(...eye)'));await key('e');assert(await qa('game.dickPistol'))
 }
 await qa("eye=[16.55,-7.05];guard=[14.6,-7.05];patrolPose[0].yaw=Math.PI/2;hideNow()");assert(await qa("hidden&&game.witness"));
 await qa('for(let i=0;i<45&&!fall;i++){updateGates(.05);patrol(.05)}');assert(await qa("!!fall"));

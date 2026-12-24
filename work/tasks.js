@@ -31,7 +31,7 @@ function doJob(id,pilot=false){
  if(id===1){if(!pilot)return panelOpen('switch');tripSwitch(game.wire)}
  if(id===2){if(!pilot)return panelOpen('tuner');tuneRadio(game.south.station)}
  if(id===3){game.south.step=2;answerRoll()}
- if(id===4){game.stamp=true;cue(...catalog,470,49,.48,.19);echoLine('最后借阅人　周佳乐　·　101 档案室。'+(game.gun?'':'  旧书库的铜架上有遗失的道具。'),5)}
+ if(id===4){game.stamp=true;cue(...catalog,470,49,.48,.19);echoLine('最后借阅人　周佳乐　·　101 档案室。'+(game.dickPistol?'':'  旧书库的铜架上有遗失的道具。'),5)}
  if(id===5)return pilot?tryCode(game.code):panelOpen('code');
  finishJob(id)
 }

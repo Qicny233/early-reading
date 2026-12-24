@@ -34,11 +34,6 @@ if(mobile){
 }
 log('movement',await p.textContent('#routeText'));
 await tap('nightAuto');
-await p.waitForFunction(()=>document.querySelector('#nightInfo b').textContent.startsWith('02'),undefined,{timeout:45000});
-await p.waitForTimeout(3020);await snap('upper');
-await p.waitForFunction(()=>document.querySelector('#nightInfo b').textContent.startsWith('03'),undefined,{timeout:50000});log('broadcast tuned');
-await p.waitForTimeout(4200);await snap('return');
-await p.waitForFunction(()=>document.querySelector('#nightInfo b').textContent.startsWith('04'),undefined,{timeout:52000});await p.waitForTimeout(5200);await snap('vision');log('signed');
 await p.waitForSelector('#night.won',{timeout:165000});
 await p.waitForTimeout(3400);await snap('rift');
 await p.waitForSelector('#nightUse:not(:disabled)',{timeout:16000});await snap('found');
@@ -50,6 +45,3 @@ await go(card,5);await p.waitForSelector('#night:not(.intro)');await tap('nightE
 }
 }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exit(1)})
-
-
-

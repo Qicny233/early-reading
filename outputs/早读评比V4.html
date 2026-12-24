@@ -4865,7 +4865,7 @@ if(proFX.enabled()){proFX.sweep()}else if (!reduceMotion()) {
 <div id="nightEcho" aria-live="polite"></div><div id="nightLine" aria-live="polite"></div><div id="helpNight"></div>
 <div id="nJoy" aria-label="移动摇杆"><i></i></div>
 <div id="nightVitals"><span id="lifeRead"></span><i><b id="breathBar"></b></i><span id="noiseRead"></span></div><div id="nightPanel" hidden></div>
-<div id="armPad"><button id="scopeBtn">瞄准</button><button id="fireBtn">射击 ∞</button></div><div id="nightPad">
+<div id="armPad"><button id="scopeBtn">瞄准</button><button id="fireBtn">射击 · 1</button></div><div id="nightPad">
 <button id="nightRun" title="Shift" aria-pressed="false">奔跑</button><button id="nightCoin" title="G">投币 3</button><button id="nightHide" title="H">躲藏</button>
 <button id="nightAuto" aria-pressed="false">Auto</button>
 <button id="nightQuiet" aria-pressed="false" title="C"><svg viewBox="0 0 24 24"><circle cx="8" cy="5" r="2"/><path d="m4 15 6-6 6 4 4-1M10 9l-2 6 7 1-2 5m-5-6 1 4-5 1"/></svg>潜行</button>
@@ -5429,7 +5429,8 @@ function renderScene(t,dt){
  weaponFrame(dt,cameraPos(),height,w/h);const focal=(fall?.arrival?.85:phase===2?1:lens)*(1+.53*game.zoom)*Math.min(1.61,Math.max(.82,1.64*w/h))*(1+turn*.036);
  const worldTime=(t-started)*.001;
  gl.uniform1f(L.focus,focal);gl.uniform1f(L.aspect,w/h);
- gl.uniform2f(L.angle,yaw,pitch+drift);
+ const kick=reduced?0:1-clamp((elapsed-game.hitAt)/.12);
+ gl.uniform2f(L.angle,yaw+.005*kick*Math.sin(165*elapsed),pitch+drift+.018*kick*Math.sin(103*elapsed));
  const camera=cameraPos();gl.uniform3f(L.eye,camera[0],height,camera[1]);
  gl.uniform1f(L.tm,worldTime);gl.uniform1f(L.inversion,game.south.invert);
  const jitter=.97+.055*Math.sin(t*.011)-.54*(Math.sin(t*.0024)>.936&&Math.cos(t*.032)>.31?1:0);
@@ -5441,7 +5442,7 @@ function renderScene(t,dt){
  gl.uniform3f(L.lantern,g[0],phase===2||lit.dead?-15:heightAt(g,lit.f)+.52,g[1]);
  const shadow=(slot,p,state)=>gl.uniform3f(slot,p[0],state.dead||phase===2?-49:heightAt(p,state.f),p[1]);
  shadow(L.watchA,guard,ai);shadow(L.watchB,second.p,second.state);
- gl.uniform2f(L.burst,fall?.time?ease(fall.time,3.7,1.5)*(1-ease(fall.time,5.28,.92)):0,game.gun&&!fall?1-clamp((elapsed-game.fired)/.12):0);
+ gl.uniform2f(L.burst,fall?.time?ease(fall.time,3.7,1.5)*(1-ease(fall.time,5.28,.92)):0,game.dickPistol&&!fall?1-clamp((elapsed-game.fired)/.12):0);
  gl.uniform3f(L.prize,keyPosition[0],phase===0?5.18:100,keyPosition[1]);
  gl.uniform1f(L.flash,torch?(frameDrop>0&&t-frameDrop<800?.55:1):0);
  gl.uniform1f(L.face,0);
@@ -5459,7 +5460,7 @@ gl.disableVertexAttribArray(L.paint);gl.disableVertexAttribArray(L.surface);
  if(o.seat&&(upstairs||eye[1]<9))continue;if(o.held&&!raised){gl.clear(gl.DEPTH_BUFFER_BIT);raised=true}
   if(i>=campusStart&&i<campusEnd&&(upstairs||eye[1]<-5&&eye[0]>-2))continue;
   if(i>=portalStart&&i<portalEnd&&phase!==2||i>=portalEnd&&phase!==2)continue;
-  if((o.twin||i>=guardStart&&i<extraStart)&&phase===2)continue;
+  if((o.twin&&!second.state.dead||i>=guardStart&&i<extraStart&&!ai.dead)&&phase===2)continue;
   if(i>=keyStart&&i<guardStart&&phase!==0)continue;
   if(i>=dollStart&&i<dollStart+dollPieces.length&&phase!==2)continue;
   if(o.x<6&&o.z<7&&o.y>4.15&&!upstairs&&!onSteps()&&eye[0]>-2)continue;
@@ -6479,7 +6480,7 @@ function stopClock(){
 }
 function stampCard(){
  game.stamp=true;game.arrowAt=-1;cue(...catalog,470,49,.48,.19,'triangle');
- echoLine('借阅人「周佳乐」　归还地点「西楼 101」'+(game.gun?'':'　信号枪在'+(game.rack[1]>-8?'东侧靠门':game.rack[0]<12?'西北角':'东北角')+'的铜架上。'),6)
+ echoLine('借阅人「周佳乐」　归还地点「西楼 101」'+(game.dickPistol?'':'　迪克大手枪在'+(game.rack[1]>-8?'东侧靠门':game.rack[0]<12?'西北角':'东北角')+'的铜架上。'),6)
 }
 function eastTick(){
  const t=game.gym?game.stopAt:elapsed,u=(t*1.41)%1;
@@ -6513,15 +6514,15 @@ function nearestWarden(){
  return rank(second.p,second.state)<rank(guard,ai)?second:{p:guard,state:ai,pose:patrolPose[0]}
 }
 function combatReset(){
- ai.hp=3;second={p:[12,-6.6],state:{f:false,mode:'patrol',seen:-100,hp:3},pose:{yaw:0,stride:0,swing:0}};
+ ai.hp=1;second={p:[12,-6.6],state:{f:false,mode:'patrol',seen:-100,hp:1},pose:{yaw:0,stride:0,swing:0}};
  alternate(()=>{choosePatrol();walkPatrol(guard,null,0,0)});
- Object.assign(game,{rack:pick(rackSites),gun:false,aim:false,zoom:0,fired:-10,hitAt:-10});
+ Object.assign(game,{rack:pick(rackSites),dickPistol:false,rounds:1,aim:false,zoom:0,fired:-10,hitAt:-10});
  dlg.classList.remove('armed','ads','marked','killed');
 }
-const launcher=[];
+const dickPistolParts=[];
 function forge(x,y,z,w,h,d,c,kind=0,angle=0,mat=0){
  const o=movable(0,0,0,w,h,d,c,mat);o.kind=kind;o.weapon=true;
- launcher.push({o,x,y,z,r:basis(0,0,angle)})
+ dickPistolParts.push({o,x,y,z,r:basis(0,0,angle)})
 }
 {
  const iron=[.143,.174,.189],bron=[.78,.51,.23],rust=[.85,.235,.088],ivory=[1.72,1.26,.47];
@@ -6543,42 +6544,77 @@ function forge(x,y,z,w,h,d,c,kind=0,angle=0,mat=0){
  forge(0,.002,-.278,.08,.03,.08,[.028,.031,.029],2,1.571)
 }
 function equip(){
- game.gun=true;cue(...eye,1100,311,.41,.1,'triangle');cue(...eye,931,511,.28,.14,'triangle',.12);
- message('信号枪 ∞　空格射击 · 右键瞄准 · 命中三次击倒',5)
+ game.dickPistol=true;cue(...eye,1100,311,.41,.1,'triangle');cue(...eye,931,511,.28,.14,'triangle',.12);
+ message('迪克大手枪 · 1　空格射击 · 右键瞄准 · 仅一发 · 一击必杀',5)
 }
-function aimGun(){if(game.gun&&!auto&&!fall&&!hidden&&!showPanel&&phase!==2)game.aim=!game.aim}
+function aimDickPistol(){if(game.dickPistol&&!auto&&!fall&&!hidden&&!showPanel&&phase!==2)game.aim=!game.aim}
+// Transform the crosshair ray into each articulated part's unit space.
+function rayPart(o,origin,dir){
+ const m=o.pose||basis(o.rot||0),p=[origin[0]-o.x,origin[1]-o.y,origin[2]-o.z];
+ const local=(v,i,size)=>(v[0]*m[i]+v[1]*m[i+1]+v[2]*m[i+2])*2/size;
+ const point=v=>[local(v,0,o.w),local(v,3,o.h),local(v,6,o.d)];
+ const a=point(p),b=point(dir);
+ let low=.038,high=54;
+ if(o.kind){
+  let A=0,B=0,C=-1;
+  for(const j of o.kind===2?[0,2]:[0,1,2]){A+=b[j]*b[j];B+=a[j]*b[j];C+=a[j]*a[j]}
+  const disc=B*B-A*C;if(disc<0)return Infinity;
+  if(A>1e-10){low=Math.max(low,(-B-Math.sqrt(disc))/A);high=Math.min(high,(-B+Math.sqrt(disc))/A)}
+  else if(C>0)return Infinity
+ }
+ for(let i=0;i<3;i++){
+  if(Math.abs(b[i])<1e-8){if(Math.abs(a[i])>1)return Infinity;continue}
+  const x=(-1-a[i])/b[i],y=(1-a[i])/b[i];low=Math.max(low,Math.min(x,y));high=Math.min(high,Math.max(x,y));
+  if(low>high)return Infinity
+ }
+ return low
+}
+function dickPistolTarget(){
+ const h=ground()+(quiet?1.18:1.56)+bounce,a=pitch+drift,origin=[eye[0],h,eye[1]];
+ const dir=[Math.sin(yaw)*Math.cos(a),Math.sin(a),-Math.cos(yaw)*Math.cos(a)];
+ let best=Infinity,hit=null;
+ for(const [parts,s] of [[guardParts,ai],[twinParts,second.state]]){
+  if(s.dead)continue;
+  for(const part of parts){
+   const o=part.o||part;if(o.gone)continue;
+   const t=rayPart(o,origin,dir);if(t<best){best=t;hit=s}
+  }
+ }
+ if(!hit)return null;
+ for(let i=0;i<portalStart;i++){
+  const o=objects[i];
+  if(o.gone||o.skip||o.weapon||o.twin||o.mat>=10||i>=guardStart&&i<extraStart||i>=dollStart&&i<dollStart+dollPieces.length||i>=keyStart&&i<guardStart)continue;
+  if(Math.abs(o.x-eye[0])>best+o.w+o.d||Math.abs(o.z-eye[1])>best+o.d+o.w)continue;
+  if(rayPart(o,origin,dir)<best-.004)return null
+ }
+ return hit
+}
 function triggerShot(){
- if(!game.gun||transitioning||auto||hidden||showPanel||fall||phase===2||elapsed-game.fired<.28)return;
- game.fired=elapsed;noise(eye,upstairs,62,'枪声');
- playNote(201,31,.62,.37,'triangle');playNote(831,116,.16,.133,'sawtooth');playNote(121,36,.26,.44,'triangle',.12);
- const ray=[Math.sin(yaw),-Math.cos(yaw)],y=ground()+(quiet?1.18:1.56)+bounce;
- let best=Infinity,hit;
- for(const {p,state} of [{p:guard,state:ai},second]){
-  if(state.dead)continue;
-  const x=p[0]-eye[0],z=p[1]-eye[1],r=x*ray[0]+z*ray[1];
-  const dy=y+r*Math.tan(pitch+drift)-heightAt(p,state.f);
-  if(r<=0||r>=best||dy<.03||dy>2.28||Math.abs(x*ray[1]-z*ray[0])>(dy>1.78?.34:.408)||!sight(eye,upstairs,p,state.f))continue;
-  best=r;hit=state
- }
- game.kill=false;
+ if(!game.dickPistol||transitioning||auto||hidden||showPanel||fall||phase===2||elapsed-game.fired<.28)return;
+ if(!game.rounds){message('弹仓已空 · 用硬币引开巡查员',2);return}
+ const hit=dickPistolTarget();
+ game.rounds=0;game.fired=elapsed;pace.alarm=true;game.kill=!!hit;
+ foley('blast',...eye,1.24,0,0,.91,true);
+ noise(eye,upstairs,120,'枪声');
  if(hit){
-  game.hitAt=hit.hurt=elapsed;hit.hp--;
-  if(!hit.hp){hit.dead=true;hit.mode='down';hit.path=[];game.kill=true;hit.witness=false;message('巡查员已倒下 · 本局不会再出现',3);playNote(450,65,.38,.76,'triangle',.15)}
-  else playNote(1320,940,.23,.146,'triangle',.066)
- }
+  game.hitAt=hit.hurt=elapsed;hit.hp=0;hit.dead=true;hit.mode='down';hit.path=[];hit.witness=false;
+  foley('thud',...(hit===ai?guard:second.p),1.16,.041,1,.75,true);
+  message('巡查员倒下了 · 另一名正在寻找声源',4)
+ }else message('最后一发落空了 · 快离开这里',3)
 }
 function weaponFrame(dt,cam,h,ratio){
- const held=game.gun&&!hidden&&!auto&&!fall&&phase!==2;
+ const count=game.rounds?'射击 · 1':'空仓 · 0';if($('fireBtn').textContent!==count)$('fireBtn').textContent=count;
+ const held=game.dickPistol&&!hidden&&!auto&&!fall&&phase!==2;
  const ads=held&&game.aim&&!showPanel,age=elapsed-game.fired;
  game.zoom+=(+ads-game.zoom)*(1-Math.exp(-dt*15));
  dlg.classList.toggle('armed',held);dlg.classList.toggle('ads',!!ads);dlg.classList.toggle('marked',held&&elapsed-game.hitAt<.21);dlg.classList.toggle('killed',!!game.kill);
  const k=game.zoom,recoil=held?Math.sin(Math.PI*clamp(age/.275)**.45):0;
  const R=basis(-yaw,0,pitch+drift),side=(1-k)*Math.min(.226,ratio*.21);
- const off=rotVec(R,side,-.217+.141*k+.009*Math.sin(travel*5)+recoil*.026,-.489+.085*recoil);
+ const off=rotVec(R,side,-.217+.141*k+.009*Math.sin(travel*5)+recoil*.049,-.489+.085*recoil);
  const base=held?[cam[0]+off[0],h+off[1],cam[1]+off[2]]:[game.rack[0],.485+.054*Math.sin(elapsed*2),game.rack[1]];
- const rt=held?rotMat(R,basis(.058*(1-k),-.068*(1-k),.22*recoil)):basis(elapsed*.98,0,-.12);
- for(const {o,x,y,z,r} of launcher){
-  o.gone=game.gun&&!held;o.held=held;const d=rotVec(rt,x,y,z);
+ const rt=held?rotMat(R,basis(.058*(1-k),-.068*(1-k),.32*recoil)):basis(elapsed*.98,0,-.12);
+ for(const {o,x,y,z,r} of dickPistolParts){
+  o.gone=game.dickPistol&&!held;o.held=held;const d=rotVec(rt,x,y,z);
   o.x=base[0]+d[0];o.y=base[1]+d[1];o.z=base[2]+d[2];o.pose=rotMat(rt,r)
  }
 }
@@ -6763,7 +6799,7 @@ const slips=[[12,-6.38],[-4,2.15]].map(home=>{
  return {home,parts}
 });
 function initSlips(){
- for(const s of slips){s.p=s.home.slice();s.route=[];s.r=0;s.lift=1.43;s.awake=false;s.engaged=false;poseSlip(s)}
+ for(const s of slips){s.p=s.home.slice();s.route=[];s.to=null;s.r=0;s.lift=1.43;s.awake=false;s.engaged=false;poseSlip(s)}
 }
 function poseSlip(s){
  const R=basis(s.r);
@@ -7175,7 +7211,7 @@ function noise(p,f,radius,kind){
  if(auto||phase===2||fall)return;
  game.noise={kind,until:elapsed+1.5,radius};
  function hear(){
- if(ai.dead||kind!=='枪声'&&(elapsed<protectedUntil||ai.mode==='chase'&&elapsed-ai.seen<.94||ai.mode==='listen'&&kind==='脚步'))return;
+ if(kind==='枪声'&&!ai.dead){assign('listen',p,f);ai.heard=kind;ai.alert=elapsed;ai.investigateUntil=elapsed+8;return}if(ai.dead||kind!=='枪声'&&(elapsed<protectedUntil||ai.mode==='chase'&&elapsed-ai.seen<.94||ai.mode==='listen'&&kind==='脚步'))return;
  const closed=gates.filter(d=>d.f===+f&&d.progress<.97&&segment(p,guard,0,d.wall)).length;
  const reach=distance(guard,p)+closed*1.55+(ai.f!==!!f?4:0);
  if(reach>radius)return;
@@ -7355,7 +7391,7 @@ function doJob(id,pilot=false){
  if(id===1){if(!pilot)return panelOpen('switch');tripSwitch(game.wire)}
  if(id===2){if(!pilot)return panelOpen('tuner');tuneRadio(game.south.station)}
  if(id===3){game.south.step=2;answerRoll()}
- if(id===4){game.stamp=true;cue(...catalog,470,49,.48,.19);echoLine('最后借阅人　周佳乐　·　101 档案室。'+(game.gun?'':'  旧书库的铜架上有遗失的道具。'),5)}
+ if(id===4){game.stamp=true;cue(...catalog,470,49,.48,.19);echoLine('最后借阅人　周佳乐　·　101 档案室。'+(game.dickPistol?'':'  戏剧社《迪克》遗失道具「迪克大手枪」在'+(game.rack[1]>-8?'东侧靠门':game.rack[0]<12?'西北角':'东北角')+'的铜架上。'),5)}
  if(id===5)return pilot?tryCode(game.code):panelOpen('code');
  finishJob(id)
 }
@@ -7567,7 +7603,8 @@ function action(){
  if(showPanel||fall)return null;
  if(phase===2)return shot?.ready&&!shot.spoken?['叫醒周佳乐',callJia]:null;
  if(hidden)return ['离开'+game.hide.kind,hideNow];
- if(!game.gun&&!upstairs&&distance(eye,game.rack)<1.47&&sight(eye,false,game.rack,false))return ['拾取信号枪 ∞',equip];const job=nearbyJob();if(job)return job;
+ if(!game.dickPistol&&!upstairs&&distance(eye,game.rack)<1.47&&sight(eye,false,game.rack,false))return ['拾取迪克大手枪 · 1',equip];const job=nearbyJob();if(job)return job;
+ if(!upstairs&&distance(eye,catalog)<2.3)return ['查阅失物台账',()=>echoLine('戏剧社《迪克》道具 · 迪克大手枪。只剩一发，能让一座行走的钟永远停下。',6)];
  const d=gateNear(eye,upstairs);
  if(d)return [(d.open?'关闭':'推开')+(d.secret?'检修暗门':d.name+'门'),()=>toggleGate(d)];
  const coin=tokens.find(t=>t.active&&t.hit&&t.f===upstairs&&distance(t.end,eye)<1.24&&sight(eye,upstairs,t.end,t.f));
@@ -7659,7 +7696,7 @@ function drawAir(t,ratio,focal,height,rift){
   c.globalAlpha=k;c.fillStyle=g;c.fillRect(a-R,b-R,R*2,R*2);
  }
  launchFX(c,project,halo);
- if(game.gun&&!fall&&elapsed-game.fired<.115){const o=launcher.at(-1).o;halo(o.x,o.y,o.z,.27,'#ffb13d',1-clamp((elapsed-game.fired)/.115))}
+ if(game.dickPistol&&!fall&&elapsed-game.fired<.115){const o=dickPistolParts.at(-1).o;halo(o.x,o.y,o.z,.27,'#ffb13d',1-clamp((elapsed-game.fired)/.115))}
  if(phase===2)halo(1.65,1.87,-13.8,4.9,'#ff6930',.22*rift);
  else if(!upstairs&&eye[0]<-2){
   for(let z=-4;z<=5;z+=3){
@@ -7878,7 +7915,7 @@ function setupControls(){
  bind(joy,'pointermove',shiftStick);
  bind(joy,'lostpointercapture',e=>{if(e.pointerId===joyId){joyId=null;stick=[0,0];joy.firstElementChild.style.transform=''}});
  for(const surface of [canvas,padView]){bind(surface,'contextmenu',e=>e.preventDefault());bind(surface,'pointerdown',e=>{
-  if(auto||fall||look||transitioning||showPanel)return;if(e.button===2){aimGun();return}
+  if(auto||fall||look||transitioning||showPanel)return;if(e.button===2){aimDickPistol();return}
   look={id:e.pointerId,x:e.clientX,y:e.clientY,m:0};surface.setPointerCapture(e.pointerId)
  });
  bind(surface,'pointermove',e=>{
@@ -7888,13 +7925,13 @@ function setupControls(){
   const speed=(surface===padView?turnRate*1.24:1)/(1+.53*game.zoom);yaw+=x*speed*(e.pointerType==='mouse'?.0046:.0061);pitch=clamp(pitch-y*.0044*speed,-1.12,1.06);
   look.x=e.clientX;look.y=e.clientY
  });
- bind(surface,'pointerup',e=>{if(look?.id===e.pointerId){if(look.m<7){if(action())interact();else triggerShot()};look=null}});
+ bind(surface,'pointerup',e=>{if(look?.id===e.pointerId){if(look.m<7){if(game.dickPistol&&game.aim&&game.rounds&&phase!==2)triggerShot();else if(action())interact();else triggerShot()};look=null}});
  bind(surface,'pointercancel',()=>look=null)}
  for(const type of ['keydown','keyup'])bind(window,type,e=>{
   const k=e.key.toLowerCase();
   if(k==='escape'){e.preventDefault();e.stopImmediatePropagation();close();return}
   if(showPanel){if(k==='tab'||k==='enter'&&e.target.closest?.('#nightPanel button,#nightExit'))return;e.preventDefault();e.stopImmediatePropagation();if(type==='keydown'&&!e.repeat)inputPanel(k==='enter'?'确认':k==='backspace'?'删除':k.toUpperCase());return}
-  if(k===' '&&game.gun){e.stopImmediatePropagation();e.preventDefault();if(type==='keydown'&&!e.repeat)triggerShot();return}if(!['w','a','s','d','e','c','q','r','f','g','h','shift','arrowup','arrowdown','arrowleft','arrowright'].includes(k))return;
+  if(k===' '&&game.dickPistol){e.stopImmediatePropagation();e.preventDefault();if(type==='keydown'&&!e.repeat)triggerShot();return}if(!['w','a','s','d','e','c','q','r','f','g','h','shift','arrowup','arrowdown','arrowleft','arrowright'].includes(k))return;
   e.preventDefault();e.stopImmediatePropagation();
   if(type==='keyup'){keys.delete(k);return}
   if(transitioning||fall||e.repeat)return;
@@ -7958,7 +7995,7 @@ function bindDesk(){
 function bindSurvival(){
  bind($('questTop'),'click',()=>$('quest').classList.toggle('small'));
  bind($('atlas'),'click',()=>{$('atlas').classList.toggle('big');drawAtlas()});bindDesk();bind($('skipRide'),'click',()=>{if(fall&&(witnessedLaunch||fall.stalled)&&!showPanel)finishRide()});
- bind(canvas,'contextmenu',e=>e.preventDefault());bind($('scopeBtn'),'click',aimGun);bind($('fireBtn'),'click',triggerShot);
+ bind(canvas,'contextmenu',e=>e.preventDefault());bind($('scopeBtn'),'click',aimDickPistol);bind($('fireBtn'),'click',triggerShot);
  bind($('nightGod'),'click',toggleInvincibility);
  bind($('nightRun'),'click',runToggle);bind($('nightCoin'),'click',throwToken);bind($('nightHide'),'click',hideNow);
  bind($('nightPanel'),'click',e=>{const b=e.target.closest('[data-value]');if(b)inputPanel(b.dataset.value)});
